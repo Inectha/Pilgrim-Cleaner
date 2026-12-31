@@ -1,4 +1,4 @@
-# Template: the release workflow fills in PackageVersion, DisplayVersion, InstallerUrl and InstallerSha256
+# Template: the release workflow fills in PackageVersion, InstallerUrl and InstallerSha256
 # for each tagged release and attaches the result as the "winget-manifests-<version>" artifact.
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
@@ -23,7 +23,6 @@ Dependencies:
 AppsAndFeaturesEntries:
   - DisplayName: Pilgrim Cleaner
     Publisher: Pilgrim Software
-    DisplayVersion: 1.2.0
     ProductCode: '{8B41D86E-A52A-4D78-99A0-318D740E7DF1}_is1'
 Installers:
   - Architecture: x64

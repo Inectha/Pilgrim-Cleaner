@@ -89,7 +89,6 @@ jobs:
           foreach ($manifest in Get-ChildItem winget/*.yaml) {
             $text = Get-Content $manifest.FullName -Raw
             $text = $text -replace '(?m)^PackageVersion:.*$', "PackageVersion: $ver"
-            $text = $text -replace '(?m)^(\s+DisplayVersion:).*$', "`$1 $ver"
             $text = $text -replace '(?m)^(\s+InstallerUrl:).*$', "`$1 $url"
             $text = $text -replace '(?m)^(\s+InstallerSha256:).*$', "`$1 $setupHash"
             Set-Content (Join-Path dist/winget $manifest.Name) $text -NoNewline
