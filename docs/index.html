@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pilgrim Cleaner — Open-Source Windows Maintenance Utility &amp; Sysadmin CLI</title>
+  <meta name="description" content="Open-source, non-destructive Windows 10/11 &amp; Windows Server disk cleaner, app uninstaller, WHQL driver auditor, and Sysadmin CLI built with C# and .NET 10." />
+  <meta property="og:title" content="Pilgrim Cleaner" />
+  <meta property="og:description" content="Honest, transparent Windows 10/11 &amp; Server maintenance utility and Sysadmin CLI. Zero telemetry, zero registry cleaners, zero RAM hacks." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://inectha.github.io/Pilgrim-Cleaner/" />
+  <meta property="og:image" content="https://inectha.github.io/Pilgrim-Cleaner/screenshots/dashboard.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="assets/icon.png" alt="Pilgrim Cleaner icon" />
+        <span>Pilgrim Cleaner</span>
+        <span class="brand-version">v1.2.3</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#safety">Safety</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#features">Features</a>
+        <a href="#cli">Sysadmin CLI</a>
+        <a href="#download">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/Inectha/Pilgrim-Cleaner" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="#download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span>Open-Source GPLv3 &bull; .NET 10 WPF + CLI &bull; Windows 10/11 &amp; Server</span>
+        </div>
+        <h1>
+          <span class="gradient-text">Honest Windows maintenance.</span><br />
+          Built for users &amp; sysadmins.
+        </h1>
+        <p class="hero-sub">
+          A fast, non-destructive disk cleaner, app uninstaller, WHQL driver auditor, and headless RMM CLI &mdash; with zero telemetry, zero ads, zero registry cleaners, and zero fake RAM hacks.
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/Inectha/Pilgrim-Cleaner/releases/latest">
+            Download Latest Release (v1.2.3)
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/Inectha/Pilgrim-Cleaner" target="_blank" rel="noopener">
+            View Source on GitHub
+          </a>
+        </div>
+
+        <div class="winget-bar" aria-label="Install with Winget">
+          <code>winget install PilgrimSoftware.PilgrimCleaner</code>
+          <button class="copy-btn" type="button" data-copy="winget install PilgrimSoftware.PilgrimCleaner">Copy</button>
+        </div>
+
+        <div class="hero-frame">
+          <img src="screenshots/dashboard.png" alt="Pilgrim Cleaner Dashboard showing Storage Health Audit" class="zoomable" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Safety Principles -->
+    <section id="safety">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Engineering Principles</div>
+          <h2>Safety built in, never bolted on</h2>
+          <p>Every cleanup module obeys strict non-destructive guardrails designed to keep workstations and Windows Servers stable.</p>
+        </div>
+
+        <div class="trust-grid">
+          <div class="trust-card">
+            <h3>No Registry Cleaners</h3>
+            <p>Never deletes or "repairs" Windows Registry keys. Zero risk of breaking installed applications.</p>
+          </div>
+          <div class="trust-card">
+            <h3>No RAM Flushing Hacks</h3>
+            <p>Never calls <code>EmptyWorkingSet</code>. Reports authentic memory usage without thrashing the page file.</p>
+          </div>
+          <div class="trust-card">
+            <h3>24-Hour Age Buffer</h3>
+            <p>Temp files created or modified within the last 24 hours are automatically skipped to protect active installers.</p>
+          </div>
+          <div class="trust-card">
+            <h3>Junction &amp; Symlink Safe</h3>
+            <p>Refuses reparse points and verifies real target paths before deleting &mdash; safe to run elevated or as <code>SYSTEM</code>.</p>
+          </div>
+          <div class="trust-card">
+            <h3>Official OS APIs Only</h3>
+            <p>Uses <code>Shell32</code>, <code>WUApiLib</code>, and <code>schtasks.exe</code>. No background daemon sits resident in RAM.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison -->
+    <section>
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Comparison</div>
+          <h2>Why switch from traditional PC cleaners?</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="col-center">Pilgrim Cleaner</th>
+                <th class="col-center">Typical "PC Cleaners"</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Open-source (GPLv3) with zero ads or telemetry</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center no">&#10007;</td>
+              </tr>
+              <tr>
+                <td>Preview every file before deletion (Audit &rarr; Review &rarr; Clean)</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center maybe">Rarely</td>
+              </tr>
+              <tr>
+                <td>Mandatory 24-hour active temp file protection</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center maybe">Rarely</td>
+              </tr>
+              <tr>
+                <td>No registry cleaning or fake RAM boosting</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center no">&#10007;</td>
+              </tr>
+              <tr>
+                <td>Official Microsoft Windows Update API for drivers</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center maybe">Often 3rd-party sites</td>
+              </tr>
+              <tr>
+                <td>Headless Sysadmin CLI with JSON &amp; Event Log output</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center no">&#10007;</td>
+              </tr>
+              <tr>
+                <td>Windows Server, RDS &amp; multi-profile support</td>
+                <td class="col-center yes">&#10003;</td>
+                <td class="col-center no">&#10007;</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Screenshots -->
+    <section id="screenshots">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Interface Tour</div>
+          <h2>Fluent 2 &amp; Acrylic design on .NET 10</h2>
+          <p>Explore every view of Pilgrim Cleaner. Click any screenshot to view it full-size.</p>
+        </div>
+
+        <div class="tabs" id="screenshot-tabs" role="tablist"></div>
+
+        <div class="showcase-card">
+          <img id="showcase-img" src="screenshots/dashboard.png" alt="Pilgrim Cleaner Dashboard" class="zoomable" />
+          <div class="showcase-caption">
+            <div>
+              <h3 id="showcase-title">Dashboard &amp; Storage Health Audit</h3>
+              <p id="showcase-desc">Real-time asynchronous storage audit with custom vector donut gauge and protected-file guardrail counters.</p>
+            </div>
+            <span class="zoom-hint">Click image to zoom</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Modules</div>
+          <h2>Everything needed to keep Windows clean &amp; healthy</h2>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <span class="feature-tag">Storage</span>
+            <h3>Granular Cleaning Modules</h3>
+            <p>System Temp, Crash Dumps &amp; WER, non-destructive Browser Caches (cookies &amp; passwords untouched), Recycle Bin, Delivery Optimization, Developer Caches, Thumbnail Cache, and rotated IIS/CBS Server Logs.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Explorer</span>
+            <h3>Space Lens &amp; Duplicate Finder</h3>
+            <p>Find large, stale files and byte-identical duplicates via two-tier hashing (size &rarr; 4 KB prefix &rarr; SHA-256). Removes items safely via the Windows Recycle Bin.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Software</span>
+            <h3>Application Manager</h3>
+            <p>Catalogs 64/32-bit Win32 and Appx/MSIX apps, protects OS components, supports silent uninstalls, and scans AppData for orphaned leftovers.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Hardware</span>
+            <h3>WHQL Driver Health</h3>
+            <p>Verifies driver signatures via <code>Win32_PnPSignedDriver</code> and checks updates strictly through the official Microsoft Windows Update API (<code>WUApiLib</code>).</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Vitals</span>
+            <h3>Startup Manager &amp; Telemetry</h3>
+            <p>Reversible <code>StartupApproved</code> toggles (zero deleted keys) plus accurate CPU, RAM, GPU, and disk partition metrics using native Win32 APIs.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-tag">Automation</span>
+            <h3>Scheduled Audits &amp; Manual</h3>
+            <p>Runs a headless Task Scheduler job in under 3 seconds with native toast notifications &mdash; zero idle footprint. Includes a 13-chapter searchable offline manual.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sysadmin CLI -->
+    <section id="cli">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Automation &amp; RMM</div>
+          <h2>Sysadmin CLI (<code>pilgrim.exe</code>)</h2>
+          <p>Built for PowerShell, SSH, WinRM, Intune, SCCM, and RMM platforms (NinjaOne, Datto, Atera). Same safe engine, zero GUI required.</p>
+        </div>
+
+        <div class="cli-grid">
+          <div class="profile-list">
+            <div class="profile-card">
+              <code>--profile server-safe</code>
+              <p>Targets <code>system_temp</code>, <code>crash_dumps</code>, <code>delivery_optimization</code>, and rotated IIS/CBS <code>server_logs</code> (&gt;14 days). Skips browser and dev caches.</p>
+            </div>
+            <div class="profile-card">
+              <code>--profile rds</code>
+              <p>Automatically enables <code>--all-profiles</code> across all <code>C:\Users\*</code> profiles on RDS, Citrix, and AVD hosts while keeping the 24-hour guardrail.</p>
+            </div>
+            <div class="profile-card">
+              <code>--json &bull; --event-log &bull; --dry-run</code>
+              <p>Pipe telemetry straight into PowerShell, write Event Log IDs 1000&ndash;1003, and require <code>--force</code> for unattended cleanup.</p>
+            </div>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-head">
+              <span>PowerShell &mdash; RMM / Windows Server</span>
+              <button class="copy-btn" type="button" id="copy-cli-btn">Copy snippet</button>
+            </div>
+            <pre id="cli-code"><span class="c-comment"># Interactive audit using the Windows Server safe profile</span>
+<span class="c-cmd">pilgrim audit</span> <span class="c-flag">--profile server-safe</span>
+
+<span class="c-comment"># RMM / PowerShell JSON pipeline with threshold check</span>
+$audit = <span class="c-cmd">pilgrim audit</span> <span class="c-flag">--profile server-safe --json</span> | ConvertFrom-Json
+if ($audit.totalRecoverableBytes -gt 5GB) {
+    <span class="c-cmd">pilgrim clean</span> <span class="c-flag">--profile server-safe --force --event-log</span>
+}
+
+<span class="c-comment"># Multi-user RDS / Citrix / AVD cleanup across all profiles</span>
+<span class="c-cmd">pilgrim clean</span> <span class="c-flag">--profile rds --force --event-log</span>
+
+<span class="c-comment"># Built-in offline terminal manual</span>
+<span class="c-cmd">pilgrim man automation</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section id="download">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Get Started</div>
+          <h2>Install Pilgrim Cleaner</h2>
+          <p>Requires the <a href="https://dotnet.microsoft.com/download/dotnet/10.0" target="_blank" rel="noopener" style="color: var(--cyan); text-decoration: underline;">.NET 10 Desktop Runtime (x64)</a>. All releases include <code>SHA256SUMS.txt</code>.</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="download-card featured">
+            <h3>Setup Wizard (Recommended)</h3>
+            <p>Installs machine-wide to <code>C:\Program Files\Pilgrim Cleaner</code> (AppLocker &amp; WDAC compliant) and adds <code>pilgrim.exe</code> to <code>PATH</code>.</p>
+            <a class="btn btn-primary" href="https://github.com/Inectha/Pilgrim-Cleaner/releases/latest">Download PilgrimCleanerSetup.exe</a>
+            <div class="inline-code">
+              <code>PilgrimCleanerSetup.exe /VERYSILENT /NORESTART</code>
+              <button class="copy-btn" type="button" data-copy="PilgrimCleanerSetup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART">Copy</button>
+            </div>
+          </div>
+
+          <div class="download-card">
+            <h3>Winget</h3>
+            <p>Installs Pilgrim Cleaner and the .NET 10 Desktop Runtime dependency automatically.</p>
+            <div class="inline-code">
+              <code>winget install PilgrimSoftware.PilgrimCleaner</code>
+              <button class="copy-btn" type="button" data-copy="winget install PilgrimSoftware.PilgrimCleaner">Copy</button>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/microsoft/winget-pkgs/pull/486301" target="_blank" rel="noopener">Submission PR #486301</a>
+          </div>
+
+          <div class="download-card">
+            <h3>Portable ZIP</h3>
+            <p>No installation required. Extract and launch <code>PilgrimCleaner.exe</code> (GUI) or <code>pilgrim.exe</code> (CLI) directly.</p>
+            <a class="btn btn-ghost" href="https://github.com/Inectha/Pilgrim-Cleaner/releases/latest">Download Portable ZIP</a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/Inectha/Pilgrim-Cleaner/blob/main/INSTALL.md" target="_blank" rel="noopener">Deployment Guide (INSTALL.md)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>&copy; 2026 Pilgrim Software &mdash; Licensed under <strong>GNU GPLv3</strong></div>
+      <div class="footer-links">
+        <a href="https://github.com/Inectha/Pilgrim-Cleaner" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Inectha/Pilgrim-Cleaner/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Inectha/Pilgrim-Cleaner/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/Inectha/Pilgrim-Cleaner/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+        <a href="https://alternativeto.net/software/pilgrim-cleaner/about/" target="_blank" rel="noopener">AlternativeTo</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="Screenshot preview">
+    <img id="lightbox-img" src="" alt="Expanded screenshot" />
+  </div>
+
+  <script>
+    const shots = [
+      { label: "Dashboard", src: "screenshots/dashboard.png", title: "Dashboard & Storage Health Audit", desc: "Real-time asynchronous storage audit with custom vector donut gauge and protected-file guardrail counters." },
+      { label: "Storage Audit", src: "screenshots/storage-modules.png", title: "Storage Target Audit", desc: "Granular cleaning modules with live 24-hour safety buffer metrics before any deletion takes place." },
+      { label: "Apps Manager", src: "screenshots/app-manager.png", title: "Applications & Software Manager", desc: "Win32 and Microsoft Store inventory with quiet uninstall support and AppData residue hunting." },
+      { label: "Driver Health", src: "screenshots/driver-health.png", title: "Hardware Driver Health & WHQL Auditor", desc: "Official Microsoft WHQL signature checks and Windows Update API (WUApiLib) queries only." },
+      { label: "System Vitals", src: "screenshots/system-vitals.png", title: "System Vitals & Telemetry", desc: "Accurate CPU, RAM, GPU, and disk partition metrics using native Win32 APIs — zero RAM flushing hacks." },
+      { label: "Privacy Shield", src: "screenshots/privacy-shield.png", title: "Privacy & Footprint Shield", desc: "Audit and selectively clear Recent Docs, Taskbar Jump Lists, Explorer Run MRU, and Clipboard buffer." },
+      { label: "Action Terminal", src: "screenshots/action-terminal.png", title: "Operational Action Terminal", desc: "Live transparent log showing every inspected module, protected file count, and elevation-skipped target." },
+      { label: "Automation", src: "screenshots/automation.png", title: "Automated Background Maintenance", desc: "Native Windows Task Scheduler integration with headless audits and Windows 11 toast notifications." },
+      { label: "User Manual", src: "screenshots/user-manual.png", title: "Built-In User Manual & Knowledge Base", desc: "13 searchable offline documentation chapters covering safety policies, modules, and the Sysadmin CLI." },
+      { label: "About", src: "screenshots/about.png", title: "About Pilgrim & Enterprise Safety Manifesto", desc: "Clear overview of Pilgrim Cleaner's six non-destructive commitments and GPLv3 licensing." }
+    ];
+
+    const tabsEl = document.getElementById("screenshot-tabs");
+    const imgEl = document.getElementById("showcase-img");
+    const titleEl = document.getElementById("showcase-title");
+    const descEl = document.getElementById("showcase-desc");
+
+    shots.forEach((shot, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab-btn" + (i === 0 ? " active" : "");
+      btn.textContent = shot.label;
+      btn.setAttribute("role", "tab");
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        imgEl.src = shot.src;
+        imgEl.alt = shot.title;
+        titleEl.textContent = shot.title;
+        descEl.textContent = shot.desc;
+      });
+      tabsEl.appendChild(btn);
+    });
+
+    // Copy buttons
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove("copied");
+        }, 1600);
+      } catch {}
+    }
+
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy"), btn));
+    });
+
+    const cliCopyBtn = document.getElementById("copy-cli-btn");
+    cliCopyBtn.addEventListener("click", () => {
+      copyText(document.getElementById("cli-code").innerText, cliCopyBtn);
+    });
+
+    // Lightbox
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    document.querySelectorAll(".zoomable").forEach(img => {
+      img.addEventListener("click", () => {
+        lightboxImg.src = img.src;
+        lightbox.classList.add("open");
+      });
+    });
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") lightbox.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
