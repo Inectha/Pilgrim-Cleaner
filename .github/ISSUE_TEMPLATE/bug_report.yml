@@ -1,0 +1,75 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Pilgrim Cleaner (GUI or CLI).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please do **not** report security vulnerabilities here — use [Private Vulnerability Reporting](https://github.com/Inectha/Pilgrim-Cleaner/security/advisories/new) instead.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Desktop GUI (PilgrimCleaner.exe)
+        - Sysadmin CLI (pilgrim.exe)
+        - Installer (PilgrimCleanerSetup.exe)
+        - Scheduled Task / Toast Notifications
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Pilgrim Cleaner Version
+      placeholder: e.g. v1.2.3
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Windows Version
+      placeholder: e.g. Windows 11 24H2, Windows Server 2022
+    validations:
+      required: true
+
+  - type: dropdown
+    id: elevation
+    attributes:
+      label: Running As
+      options:
+        - Standard User
+        - Administrator
+        - SYSTEM (RMM / Scheduled Task)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open Pilgrim Cleaner (or run `pilgrim audit ...`)
+        2. Click '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Action Terminal Log / CLI Output
+      description: Paste any relevant log output (remove personal file paths if needed).
+      render: text

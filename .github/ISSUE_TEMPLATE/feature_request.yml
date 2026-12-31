@@ -1,0 +1,39 @@
+name: Feature Request
+description: Suggest a new module, CLI flag, or improvement for Pilgrim Cleaner.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please keep Pilgrim Cleaner's core safety rules in mind:
+        - No registry cleaners
+        - No artificial RAM flushing (`EmptyWorkingSet`)
+        - Mandatory 24-hour age buffer for temporary files
+        - Official Windows APIs only for drivers and system tasks
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem does this solve, or what workflow would it improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you'd like this feature to work (GUI, CLI flags, profile, etc.).
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Target Area
+      options:
+        - label: Desktop GUI (`PilgrimCleaner.exe`)
+        - label: Sysadmin CLI (`pilgrim.exe`)
+        - label: Windows Server / RDS / Multi-user
+        - label: Documentation / Installer

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/Inectha/Pilgrim-Cleaner/security/advisories/new
+    about: Please report security issues privately rather than in a public issue.
+  - name: Installation & Deployment Guide
+    url: https://github.com/Inectha/Pilgrim-Cleaner/blob/main/INSTALL.md
+    about: Setup wizard, Winget, portable ZIP, and unattended RMM/Intune deployment.
+  - name: AlternativeTo Listing
+    url: https://alternativeto.net/software/pilgrim-cleaner/about/
+    about: Reviews, comparisons, and community feedback.
