@@ -17,7 +17,6 @@
 using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Models;
 
@@ -41,7 +40,7 @@ public partial class PrivacyTargetModel : ObservableObject
     public required string Title { get; init; }
     public required string Description { get; init; }
     public required string Category { get; init; }
-    public required SymbolRegular IconSymbol { get; init; }
+    public required string IconSymbol { get; init; }
 
     [ObservableProperty]
     private int _itemCount;

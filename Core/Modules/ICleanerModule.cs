@@ -20,7 +20,6 @@ using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -31,7 +30,7 @@ public interface ICleanerModule : INotifyPropertyChanged
     string Description { get; }
     string SecurityNotice { get; }
     CleanerCategory Category { get; }
-    SymbolRegular IconSymbol { get; }
+    string IconSymbol { get; }
 
     bool IsEnabled { get; set; }
     bool IsScanning { get; set; }

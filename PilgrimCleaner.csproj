@@ -26,6 +26,9 @@
     <Compile Remove="cli\**" />
     <EmbeddedResource Remove="cli\**" />
     <None Remove="cli\**" />
+    <Compile Remove="Core\**" />
+    <EmbeddedResource Remove="Core\**" />
+    <None Remove="Core\**" />
     <Compile Remove="installer\**" />
     <EmbeddedResource Remove="installer\**" />
     <None Remove="installer\**" />
@@ -44,6 +47,10 @@
     <Compile Remove=".agents\**" />
     <EmbeddedResource Remove=".agents\**" />
     <None Remove=".agents\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Core\PilgrimCleaner.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

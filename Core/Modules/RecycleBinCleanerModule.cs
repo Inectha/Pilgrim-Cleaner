@@ -23,7 +23,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -34,7 +33,7 @@ public class RecycleBinCleanerModule : CleanerModuleBase
     public override string Description => "Deleted files and folders held in the Windows Shell Recycle Bin across all drives.";
     public override string SecurityNotice => "Native Shell API: Processed strictly via native Windows Shell32 (SHEmptyRecycleBinW) and multi-SID Recycle Bin audit when elevated.";
     public override CleanerCategory Category => CleanerCategory.RecycleBin;
-    public override SymbolRegular IconSymbol => SymbolRegular.Delete24;
+    public override string IconSymbol => "Delete24";
 
     public override async Task<ModuleScanResult> ScanAsync(
         EngineOptions options,

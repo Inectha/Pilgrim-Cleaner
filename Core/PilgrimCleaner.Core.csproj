@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>false</UseWPF>
+    <AssemblyName>PilgrimCleaner.Core</AssemblyName>
+    <RootNamespace>LuminaCleaner</RootNamespace>
+    <Product>Pilgrim Cleaner Core</Product>
+    <Company>Pilgrim Software</Company>
+    <Description>WPF-free storage cleaning engine, Win32 interop, and Windows systems services for Pilgrim Cleaner GUI and Server Core CLI.</Description>
+    <Copyright>Copyright (C) 2026-2027 Pilgrim Software</Copyright>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="System.Diagnostics.EventLog" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PilgrimCleaner" />
+    <InternalsVisibleTo Include="pilgrim" />
+    <InternalsVisibleTo Include="PilgrimCleaner.Tests" />
+  </ItemGroup>
+
+</Project>

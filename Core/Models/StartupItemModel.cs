@@ -16,7 +16,6 @@
 
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Models;
 
@@ -33,11 +32,11 @@ public partial class StartupItemModel : ObservableObject
 
     public required string StartupImpact { get; init; } // "High", "Medium", "Low", "Not Measured"
 
-    public SymbolRegular SourceIcon => SourceType switch
+    public string SourceIcon => SourceType switch
     {
-        "Startup Folder" => SymbolRegular.Folder24,
-        "Task Scheduler" => SymbolRegular.Timer24,
-        _ => SymbolRegular.WindowConsole20
+        "Startup Folder" => "Folder24",
+        "Task Scheduler" => "Timer24",
+        _ => "WindowConsole20"
     };
 
     public string ImpactBadgeColor => StartupImpact switch

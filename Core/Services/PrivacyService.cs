@@ -24,7 +24,6 @@ using System.Threading.Tasks;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
 using Microsoft.Win32;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Services;
 
@@ -53,7 +52,7 @@ public class PrivacyService : IPrivacyService
                 Title = "Windows Recent Documents History",
                 Description = "Tracks recent files, documents, and media opened across File Explorer.",
                 Category = "Explorer & Activity",
-                IconSymbol = SymbolRegular.DocumentBulletList24,
+                IconSymbol = "DocumentBulletList24",
                 ItemCount = recentCount,
                 SizeBytes = recentBytes
             };
@@ -68,7 +67,7 @@ public class PrivacyService : IPrivacyService
                 Title = "Taskbar Jump Lists & Frequent Folders",
                 Description = "History of frequently pinned and accessed items on the Windows Taskbar.",
                 Category = "Taskbar & Shell",
-                IconSymbol = SymbolRegular.TaskListSquareLtr24,
+                IconSymbol = "TaskListSquareLtr24",
                 ItemCount = autoCount,
                 SizeBytes = autoBytes
             };
@@ -83,7 +82,7 @@ public class PrivacyService : IPrivacyService
                 Title = "Application Quick Launch Destinations",
                 Description = "Per-app recent history registered by third-party Win32 software.",
                 Category = "Taskbar & Shell",
-                IconSymbol = SymbolRegular.AppsListDetail24,
+                IconSymbol = "AppsListDetail24",
                 ItemCount = customCount,
                 SizeBytes = customBytes
             };
@@ -98,7 +97,7 @@ public class PrivacyService : IPrivacyService
                 Title = "File Explorer Search & Run History",
                 Description = "Typed commands in Run dialog, File Explorer address bar, and search queries.",
                 Category = "Explorer & Activity",
-                IconSymbol = SymbolRegular.SearchSquare24,
+                IconSymbol = "SearchSquare24",
                 ItemCount = mruTraces.Count,
                 SizeBytes = mruTraces.Sum(x => x.SizeBytes)
             };
@@ -112,7 +111,7 @@ public class PrivacyService : IPrivacyService
                 Title = "Live Clipboard Buffer",
                 Description = "Active copied text, images, or credentials in system memory.",
                 Category = "System & Memory",
-                IconSymbol = SymbolRegular.Clipboard24,
+                IconSymbol = "Clipboard24",
                 ItemCount = 1,
                 SizeBytes = 0
             };

@@ -23,7 +23,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -34,7 +33,7 @@ public class ServerLogsCleanerModule : CleanerModuleBase
     public override string Description => "Rotated IIS Web Server request logs (W3SVC) and archived Windows Component-Based Servicing (CbsPersist) logs.";
     public override string SecurityNotice => "Server Retention Guardrail: Active CBS.log and recent IIS logs within the retention window (default 14 days) are strictly preserved for auditing.";
     public override CleanerCategory Category => CleanerCategory.ServerLogs;
-    public override SymbolRegular IconSymbol => SymbolRegular.Server24;
+    public override string IconSymbol => "Server24";
 
     public override bool RequiresElevation => true;
     public override bool IsElevationAvailable => NativeMethods.IsRunningAsAdministrator();

@@ -23,7 +23,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -34,7 +33,7 @@ public class DeliveryOptimizationCleanerModule : CleanerModuleBase
     public override string Description => "Staged download payloads and delivery optimization cache from completed Windows Updates.";
     public override string SecurityNotice => "Admin-Protected: Safely removes already installed update staging files. Requires administrative privileges.";
     public override CleanerCategory Category => CleanerCategory.DeliveryOptimization;
-    public override SymbolRegular IconSymbol => SymbolRegular.ArrowDownload24;
+    public override string IconSymbol => "ArrowDownload24";
 
     public override bool RequiresElevation => true;
     public override bool IsElevationAvailable => NativeMethods.IsRunningAsAdministrator();

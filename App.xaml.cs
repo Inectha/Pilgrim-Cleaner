@@ -26,6 +26,21 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        UiSynchronization.Configure(
+            (collection, lockObj) => System.Windows.Data.BindingOperations.EnableCollectionSynchronization(
+                (System.Collections.IEnumerable)collection, lockObj),
+            action =>
+            {
+                if (Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+                {
+                    dispatcher.Invoke(action);
+                }
+                else
+                {
+                    action();
+                }
+            });
+
         string logDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "PilgrimCleaner");

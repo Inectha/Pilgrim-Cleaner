@@ -23,7 +23,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -34,7 +33,7 @@ public class DismComponentCleanerModule : CleanerModuleBase
     public override string Description => "Safely purge superseded Windows update backups using Microsoft DISM.";
     public override string SecurityNotice => "Executes official Microsoft DISM /StartComponentCleanup. Zero manual file deletions.";
     public override CleanerCategory Category => CleanerCategory.ComponentStore;
-    public override SymbolRegular IconSymbol => SymbolRegular.System24;
+    public override string IconSymbol => "System24";
     public override bool RequiresElevation => true;
 
     private long _estimatedReclaimableBytes = 0;

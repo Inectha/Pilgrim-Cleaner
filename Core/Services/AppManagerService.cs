@@ -20,6 +20,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -86,7 +87,10 @@ public class AppManagerService : IAppManagerService
             ? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
             : _programDataOverride;
 
-    public async Task<List<AppItemModel>> GetInstalledApplicationsAsync(CancellationToken ct = default)
+    public Task<List<AppItemModel>> GetInstalledApplicationsAsync(CancellationToken ct = default) =>
+        GetInstalledApplicationsAsync(includeStoreApps: true, ct);
+
+    public async Task<List<AppItemModel>> GetInstalledApplicationsAsync(bool includeStoreApps, CancellationToken ct = default)
     {
         return await Task.Run(() =>
         {
@@ -101,8 +105,22 @@ public class AppManagerService : IAppManagerService
             // 3. Scan Current User
             ScanRegistryUninstallKey(RegistryHive.CurrentUser, RegistryView.Default, apps);
 
-            // 4. Enumerate Packaged Windows Store Apps
-            ScanPackagedWindowsApps(apps);
+            // 4. Enumerate Packaged Windows Store Apps (skipped on --no-store or SYSTEM/Server Core contexts)
+            bool isSystem = false;
+            try
+            {
+                using var identity = WindowsIdentity.GetCurrent();
+                isSystem = identity.IsSystem;
+            }
+            catch
+            {
+                isSystem = false;
+            }
+
+            if (includeStoreApps && !isSystem)
+            {
+                ScanPackagedWindowsApps(apps);
+            }
 
             var inventory = apps.Values
                 .OrderBy(a => a.DisplayName)
@@ -159,7 +177,9 @@ public class AppManagerService : IAppManagerService
                     {
                         estimatedSizeBytes = sizeKb * 1024;
                     }
-                    else if (!string.IsNullOrWhiteSpace(installLocation) && Directory.Exists(installLocation))
+                    else if (!string.IsNullOrWhiteSpace(installLocation) &&
+                             !installLocation.StartsWith(@"\\", StringComparison.Ordinal) &&
+                             Directory.Exists(installLocation))
                     {
                         estimatedSizeBytes = CalculateDirectorySize(installLocation, 2);
                     }
@@ -690,15 +710,17 @@ Remove-AppxPackage -Package $pkg -ErrorAction Stop
         return raw;
     }
 
-    private static string CleanIconPath(string raw)
+    internal static string CleanIconPath(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return "";
-        string clean = raw.Trim('\"');
+        string clean = raw.Trim('\"').Trim();
         int commaIndex = clean.IndexOf(',');
         if (commaIndex > 0)
         {
-            clean = clean[..commaIndex];
+            clean = clean[..commaIndex].Trim();
         }
+        // Never probe UNC paths from untrusted registry entries (avoids outbound SMB/NTLMv2 leaks or stalls).
+        if (clean.StartsWith(@"\\", StringComparison.Ordinal)) return "";
         return File.Exists(clean) ? clean : "";
     }
 

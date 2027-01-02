@@ -26,7 +26,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -43,7 +42,7 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
     public abstract string Description { get; }
     public abstract string SecurityNotice { get; }
     public abstract CleanerCategory Category { get; }
-    public abstract SymbolRegular IconSymbol { get; }
+    public abstract string IconSymbol { get; }
 
     [ObservableProperty]
     private bool _isEnabled = true;
@@ -83,17 +82,7 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
 
     public CleanerModuleBase()
     {
-        try
-        {
-            if (System.Windows.Application.Current != null)
-            {
-                System.Windows.Data.BindingOperations.EnableCollectionSynchronization(DiscoveredItems, _itemsLock);
-            }
-        }
-        catch
-        {
-            // Unit test runner without active WPF Dispatcher
-        }
+        UiSynchronization.EnableCollectionSynchronization(DiscoveredItems, _itemsLock);
     }
 
     public abstract Task<ModuleScanResult> ScanAsync(EngineOptions options, IProgress<ScanProgressReport> progress, CancellationToken ct);
@@ -121,14 +110,7 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
             }
         }
 
-        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
-        {
-            dispatcher.Invoke(InternalClear);
-        }
-        else
-        {
-            InternalClear();
-        }
+        UiSynchronization.InvokeOnUi(InternalClear);
     }
 
     public void SelectAll(bool select)
@@ -149,14 +131,7 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
             UpdateSelectionMetrics();
         }
 
-        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
-        {
-            dispatcher.Invoke(InternalSelect);
-        }
-        else
-        {
-            InternalSelect();
-        }
+        UiSynchronization.InvokeOnUi(InternalSelect);
     }
 
     public void UpdateSelectionMetrics()
@@ -181,19 +156,12 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
             OnPropertyChanged(nameof(FormattedSelectedSize));
         }
 
-        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
-        {
-            dispatcher.Invoke(InternalUpdate);
-        }
-        else
-        {
-            InternalUpdate();
-        }
+        UiSynchronization.InvokeOnUi(InternalUpdate);
     }
 
     protected void AddDiscoveredItem(CleanItemModel item)
     {
-        bool hasGuiDispatcher = System.Windows.Application.Current != null;
+        bool hasGuiDispatcher = UiSynchronization.HasUiContext;
 
         if (hasGuiDispatcher)
         {
@@ -237,14 +205,7 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
             }
         }
 
-        if (System.Windows.Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
-        {
-            dispatcher.Invoke(InternalAdd);
-        }
-        else
-        {
-            InternalAdd();
-        }
+        UiSynchronization.InvokeOnUi(InternalAdd);
     }
 
     protected IEnumerable<FileInfo> SafeEnumerateFiles(string rootPath, string searchPattern = "*", int maxDepth = 10)

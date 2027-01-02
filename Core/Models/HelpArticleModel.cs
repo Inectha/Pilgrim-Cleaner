@@ -16,7 +16,6 @@
 
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Models;
 
@@ -27,7 +26,7 @@ public partial class HelpArticleModel : ObservableObject
     public required string Category { get; init; }
     public required string Summary { get; init; }
     public required string Content { get; init; }
-    public required SymbolRegular IconSymbol { get; init; }
+    public required string IconSymbol { get; init; }
     public required string[] Keywords { get; init; }
     public string? NavigationTargetView { get; init; }
 

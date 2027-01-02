@@ -24,6 +24,8 @@ namespace LuminaCleaner.Services;
 public interface IAppManagerService
 {
     Task<List<AppItemModel>> GetInstalledApplicationsAsync(CancellationToken ct = default);
+    Task<List<AppItemModel>> GetInstalledApplicationsAsync(bool includeStoreApps, CancellationToken ct = default) =>
+        GetInstalledApplicationsAsync(ct);
     Task<bool> UninstallApplicationAsync(AppItemModel app, bool quiet = false, CancellationToken ct = default);
     Task<List<LeftoverFolderModel>> ScanLeftoversAsync(AppItemModel app, CancellationToken ct = default);
     Task<bool> DeleteLeftoversAsync(IEnumerable<LeftoverFolderModel> leftovers, CancellationToken ct = default);

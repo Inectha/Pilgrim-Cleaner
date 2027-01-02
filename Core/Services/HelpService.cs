@@ -18,7 +18,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LuminaCleaner.Models;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Services;
 
@@ -36,7 +35,7 @@ public class HelpService : IHelpService
                 Title = "1. Introduction & Quick Start Guide",
                 Category = "Getting Started",
                 Summary = "An overview of Pilgrim Cleaner, the 3-phase safe maintenance workflow, and core navigation.",
-                IconSymbol = SymbolRegular.Sparkle24,
+                IconSymbol = "Sparkle24",
                 Keywords = ["start", "intro", "introduction", "begin", "dashboard", "scan", "audit", "basics", "workflow"],
                 NavigationTargetView = "Dashboard",
                 Content =
@@ -60,7 +59,7 @@ THE THREE-PHASE ENTERPRISE MAINTENANCE WORKFLOW:
                 Title = "2. The Enterprise Safety Manifesto",
                 Category = "Safety & Policies",
                 Summary = "Why Pilgrim Cleaner never tampers with the Registry, never flushes RAM, and enforces a 24-hour age buffer.",
-                IconSymbol = SymbolRegular.ShieldCheckmark24,
+                IconSymbol = "ShieldCheckmark24",
                 Keywords = ["safety", "manifesto", "registry", "ram", "buffer", "24h", "locked", "resilience", "enterprise", "policies"],
                 NavigationTargetView = "About",
                 Content =
@@ -92,7 +91,7 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
                 Title = "3. Storage Modules & Safe Cleanup Rules",
                 Category = "Storage & Cleanup",
                 Summary = "Detailed breakdown of the 8 core cleaner modules, from System Temp and Browser Caches to Server Logs and DISM WinSxS.",
-                IconSymbol = SymbolRegular.Storage24,
+                IconSymbol = "Storage24",
                 Keywords = ["modules", "temp", "crash", "dumps", "browser", "recycle", "delivery", "developer", "dism", "winsxs", "server", "iis", "cbs", "storage"],
                 NavigationTargetView = "Modules",
                 Content =
@@ -129,7 +128,7 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
                 Title = "4. Space Lens: Large & Ancient Files Explorer",
                 Category = "Storage & Cleanup",
                 Summary = "Visually discover and reclaim storage occupied by massive archives, media, and forgotten downloads.",
-                IconSymbol = SymbolRegular.FolderZip24,
+                IconSymbol = "FolderZip24",
                 Keywords = ["space lens", "large", "ancient", "files", "video", "iso", "archives", "downloads", "threshold"],
                 NavigationTargetView = "SpaceLens",
                 Content =
@@ -149,7 +148,7 @@ FEATURES:
                 Title = "5. Duplicate File Finder & SHA-256 Engine",
                 Category = "Storage & Cleanup",
                 Summary = "Identify and remove byte-identical duplicate files with cryptographic 100% precision.",
-                IconSymbol = SymbolRegular.DocumentCopy24,
+                IconSymbol = "DocumentCopy24",
                 Keywords = ["duplicates", "sha256", "hash", "redundant", "copies", "photos", "finder", "recycle"],
                 NavigationTargetView = "Duplicates",
                 Content =
@@ -169,7 +168,7 @@ HOW IT WORKS (2-TIER PRECISION):
                 Title = "6. App Manager & Leftover Residue Hunter",
                 Category = "System Management",
                 Summary = "Inspect installed Win32 software and Windows Apps, execute quiet uninstalls, and purge leftover folders.",
-                IconSymbol = SymbolRegular.Apps24,
+                IconSymbol = "Apps24",
                 Keywords = ["apps", "uninstaller", "applications", "win32", "appx", "leftovers", "residue", "purge"],
                 NavigationTargetView = "Applications",
                 Content =
@@ -195,7 +194,7 @@ CAPABILITIES:
                 Title = "7. Driver Health & Certified WHQL Updates",
                 Category = "System Management",
                 Summary = "Inventory installed hardware drivers and audit official Microsoft WHQL updates directly via Windows Update.",
-                IconSymbol = SymbolRegular.DeveloperBoard24,
+                IconSymbol = "DeveloperBoard24",
                 Keywords = ["drivers", "whql", "hardware", "windows update", "certified", "graphics", "network", "audio"],
                 NavigationTargetView = "Drivers",
                 Content =
@@ -220,7 +219,7 @@ Direct Installation: Pending WHQL certified drivers can be installed directly th
                 Title = "8. Startup Boot Accelerator",
                 Category = "System Management",
                 Summary = "Accelerate Windows boot times using native StartupApproved bitmasks without deleting registry keys.",
-                IconSymbol = SymbolRegular.Flash24,
+                IconSymbol = "Flash24",
                 Keywords = ["startup", "boot", "accelerator", "run", "startupapproved", "toggle", "impact"],
                 NavigationTargetView = "Startup",
                 Content =
@@ -246,7 +245,7 @@ Use the toggle switch on any item to instantly enable or disable it for Windows 
                 Title = "9. System Vitals & Hardware Integrity",
                 Category = "Vitals & Privacy",
                 Summary = "Real-time CPU telemetry, RAM allocation breakdown, storage volume partitions, and battery wear health.",
-                IconSymbol = SymbolRegular.Heart24,
+                IconSymbol = "Heart24",
                 Keywords = ["vitals", "cpu", "ram", "memory", "battery", "drives", "storage", "gpu", "uptime", "hardware"],
                 NavigationTargetView = "Telemetry",
                 Content =
@@ -275,7 +274,7 @@ DEEP HARDWARE INTROSPECTION:
                 Title = "10. Privacy & Footprint Shield",
                 Category = "Vitals & Privacy",
                 Summary = "Inspect and eradicate Windows Recent Documents, Taskbar Jump Lists, Explorer MRU, and Clipboard traces.",
-                IconSymbol = SymbolRegular.Shield24,
+                IconSymbol = "Shield24",
                 Keywords = ["privacy", "shield", "recent", "jump lists", "mru", "clipboard", "traces", "inspect"],
                 NavigationTargetView = "Privacy",
                 Content =
@@ -304,7 +303,7 @@ SUPPORTED TARGETS:
                 Title = "11. Background Automation & Windows 11 Alerts",
                 Category = "System Management",
                 Summary = "Configure scheduled daily or weekly maintenance in Windows Task Scheduler and native toast notifications.",
-                IconSymbol = SymbolRegular.Timer24,
+                IconSymbol = "Timer24",
                 Keywords = ["automation", "scheduler", "daily", "weekly", "toast", "notifications", "silent", "schtasks"],
                 NavigationTargetView = "Scheduler",
                 Content =
@@ -326,7 +325,7 @@ HOW IT OPERATES:
                 Title = "12. Action Terminal, Logs & Open Source License",
                 Category = "Safety & Policies",
                 Summary = "Live operational terminal stream, forensic action logs, and the GNU General Public License v3.",
-                IconSymbol = SymbolRegular.DocumentBulletListClock24,
+                IconSymbol = "DocumentBulletListClock24",
                 Keywords = ["terminal", "logs", "license", "gnu", "gpl", "open source", "pilgrim", "audit"],
                 NavigationTargetView = "Terminal",
                 Content =
@@ -351,7 +350,7 @@ Copyright (C) 2026 Pilgrim Software. All rights reserved."
                 Title = "13. Sysadmin CLI (pilgrim.exe) & Windows Server Guide",
                 Category = "System Management",
                 Summary = "Headless CLI tool, Windows Server & RDS profiles, JSON telemetry pipelines, Event Log integration, and EDR/AppLocker safety.",
-                IconSymbol = SymbolRegular.WindowConsole20,
+                IconSymbol = "WindowConsole20",
                 Keywords = ["cli", "sysadmin", "server", "rds", "json", "powershell", "intune", "rmm", "winget", "applocker", "manual"],
                 NavigationTargetView = "Scheduler",
                 Content =
@@ -368,6 +367,7 @@ Pilgrim Cleaner includes a native console companion binary ('pilgrim.exe') desig
 • pilgrim spacelens  [<path>] [--min-size-mb <N>] [--json]
 • pilgrim startup    [--json]
 • pilgrim drivers    [--check-whql] [--json]
+• pilgrim apps       [--no-store] [--json]
 • pilgrim man        [overview | profiles | duplicates | spacelens | tools | security | automation | exitcodes]
 
 2. BUILT-IN EXECUTION PROFILES (--profile):

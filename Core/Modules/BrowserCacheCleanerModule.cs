@@ -24,7 +24,6 @@ using System.Threading.Tasks;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
 using LuminaCleaner.Services;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -35,7 +34,7 @@ public class BrowserCacheCleanerModule : CleanerModuleBase
     public override string Description => "Rendered web pages, script caches, and image assets from Chrome, Edge, Brave, Vivaldi, and Firefox.";
     public override string SecurityNotice => "Privacy Guaranteed: Only temporary rendering and JavaScript code caches under %LOCALAPPDATA% are cleaned. Passwords, session cookies, bookmarks, and browsing history are NEVER touched.";
     public override CleanerCategory Category => CleanerCategory.BrowserCache;
-    public override SymbolRegular IconSymbol => SymbolRegular.Globe24;
+    public override string IconSymbol => "Globe24";
 
     public bool IsChromeRunning => Process.GetProcessesByName("chrome").Length > 0;
     public bool IsEdgeRunning => Process.GetProcessesByName("msedge").Length > 0;

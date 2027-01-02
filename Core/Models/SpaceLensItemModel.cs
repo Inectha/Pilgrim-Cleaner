@@ -60,13 +60,13 @@ public partial class SpaceLensItemModel : ObservableObject
         _ => "Other Files"
     };
 
-    public Wpf.Ui.Controls.SymbolRegular CategoryIcon => FileCategory switch
+    public string CategoryIcon => FileCategory switch
     {
-        "Media & Video" => Wpf.Ui.Controls.SymbolRegular.Video24,
-        "Archives" => Wpf.Ui.Controls.SymbolRegular.FolderZip24,
-        "Virtual Disk Images" => Wpf.Ui.Controls.SymbolRegular.HardDrive24,
-        "Installers" => Wpf.Ui.Controls.SymbolRegular.Box24,
-        _ => Wpf.Ui.Controls.SymbolRegular.Document24
+        "Media & Video" => "Video24",
+        "Archives" => "FolderZip24",
+        "Virtual Disk Images" => "HardDrive24",
+        "Installers" => "Box24",
+        _ => "Document24"
     };
 
     public string FormattedSize => FormatBytes(SizeBytes);

@@ -23,7 +23,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Models;
 using LuminaCleaner.Services;
-using Wpf.Ui.Controls;
 
 namespace LuminaCleaner.Modules;
 
@@ -34,7 +33,7 @@ public class DeveloperCacheCleanerModule : CleanerModuleBase
     public override string Description => "Reclaim disk space from NuGet, npm/pnpm, pip, and Visual Studio build caches.";
     public override string SecurityNotice => "Safely targets temporary downloaded package tarballs and compiler cache files that rebuild automatically.";
     public override CleanerCategory Category => CleanerCategory.DeveloperCaches;
-    public override SymbolRegular IconSymbol => SymbolRegular.Code24;
+    public override string IconSymbol => "Code24";
 
     private static List<string> ResolveDeveloperCachePaths(bool includeAllProfiles)
     {
