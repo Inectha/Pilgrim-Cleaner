@@ -46,8 +46,35 @@ public sealed class UpdateService : IUpdateService
     public const string InstallerAssetName = "PilgrimCleanerSetup.exe";
     public const string ChecksumsAssetName = "SHA256SUMS.txt";
 
+    /// <summary>
+    /// Allowed Authenticode publisher substrings once SignPath code signing is active.
+    /// Rejects arbitrary third-party or unrelated CA-signed binaries.
+    /// </summary>
+    public static readonly string[] ExpectedPublisherSubjects = ["SignPath Foundation", "Pilgrim Software"];
+
+    // Flipped to true in Ring 4B after SignPath OSS signing goes live.
+    // Even while false, signed builds automatically enforce Authenticode (anti-downgrade).
+    // No HKCU, environment-variable, or CLI bypass exists.
+    internal const bool RequireAuthenticodeByDefault = false;
+
     private static readonly HttpClient SharedHttpClient = CreateHttpClient();
     private static readonly ConcurrentDictionary<string, string> VerifiedInstallerHashes = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly IAuthenticodeVerifier _authenticodeVerifier;
+    private readonly bool? _requireAuthenticodeOverride;
+
+    public UpdateService() : this(new Win32AuthenticodeVerifier(), null) { }
+
+    internal UpdateService(IAuthenticodeVerifier authenticodeVerifier, bool? requireAuthenticodeOverride = null)
+    {
+        ArgumentNullException.ThrowIfNull(authenticodeVerifier);
+        _authenticodeVerifier = authenticodeVerifier;
+        _requireAuthenticodeOverride = requireAuthenticodeOverride;
+    }
+
+    public bool IsAuthenticodeEnforced() =>
+        _requireAuthenticodeOverride ??
+        (RequireAuthenticodeByDefault || _authenticodeVerifier.IsCurrentProcessAuthenticodeSigned(ExpectedPublisherSubjects, out _));
 
     private static HttpClient CreateHttpClient()
     {
@@ -319,14 +346,15 @@ public sealed class UpdateService : IUpdateService
 
             long? totalBytes = response.Content.Headers.ContentLength ?? (update.InstallerSizeBytes > 0 ? update.InstallerSizeBytes : null);
 
-            // Hold an exclusive write lock for both downloading and SHA-256 verification.
-            await using (var fileStream = new FileStream(
+            // Hold an exclusive write lock for downloading, SHA-256 verification, and WinVerifyTrust.
+            // useAsync must stay false because WinVerifyTrust PE SIPs require a synchronous file handle.
+            using (var fileStream = new FileStream(
                 destinationPath,
                 FileMode.CreateNew,
                 FileAccess.ReadWrite,
                 FileShare.Read,
                 bufferSize: 81920,
-                useAsync: true))
+                useAsync: false))
             {
                 await using (var networkStream = await response.Content.ReadAsStreamAsync(cancellationToken))
                 {
@@ -348,7 +376,27 @@ public sealed class UpdateService : IUpdateService
                 }
 
                 await fileStream.FlushAsync(cancellationToken);
-                VerifyStreamSha256(fileStream, expectedHash);
+                try
+                {
+                    VerifyStreamSha256(fileStream, expectedHash);
+                }
+                catch (Exception ex)
+                {
+                    EventLogService.WriteEvent(
+                        EventLogService.EventIdExecutionError,
+                        EventLogEntryType.Error,
+                        $"In-app update SHA-256 verification failed: {ex.Message}");
+                    throw;
+                }
+
+                if (!VerifyAuthenticodeIfRequired(fileStream, destinationPath, out string? authError))
+                {
+                    EventLogService.WriteEvent(
+                        EventLogService.EventIdExecutionError,
+                        EventLogEntryType.Error,
+                        $"In-app update Authenticode verification failed: {authError}");
+                    throw new InvalidDataException(authError ?? "Authenticode verification failed.");
+                }
             }
 
             VerifiedInstallerHashes[Path.GetFullPath(destinationPath)] = expectedHash;
@@ -439,7 +487,29 @@ public sealed class UpdateService : IUpdateService
                 return false;
             }
 
-            VerifyStreamSha256(lockStream, expectedHash);
+            try
+            {
+                VerifyStreamSha256(lockStream, expectedHash);
+            }
+            catch (Exception ex)
+            {
+                EventLogService.WriteEvent(
+                    EventLogService.EventIdExecutionError,
+                    EventLogEntryType.Error,
+                    $"In-app update pre-launch SHA-256 verification failed: {ex.Message}");
+                throw;
+            }
+
+            if (!VerifyAuthenticodeIfRequired(lockStream, fullInstallerPath, out string? authError))
+            {
+                VerifiedInstallerHashes.TryRemove(fullInstallerPath, out _);
+                EventLogService.WriteEvent(
+                    EventLogService.EventIdExecutionError,
+                    EventLogEntryType.Error,
+                    $"In-app update pre-launch Authenticode verification failed: {authError}");
+                errorMessage = authError;
+                return false;
+            }
 
             var setupPsi = new ProcessStartInfo
             {
@@ -493,6 +563,34 @@ public sealed class UpdateService : IUpdateService
             errorMessage = $"Failed to launch installer: {ex.Message}";
             return false;
         }
+    }
+
+    internal bool VerifyStreamForTest(FileStream openReadStream, string displayPath, out string? errorMessage) =>
+        VerifyAuthenticodeIfRequired(openReadStream, displayPath, out errorMessage);
+
+    private bool VerifyAuthenticodeIfRequired(FileStream openReadStream, string displayPath, out string? errorMessage)
+    {
+        errorMessage = null;
+        if (!IsAuthenticodeEnforced())
+        {
+            return true;
+        }
+
+        AuthenticodeVerificationResult result = _authenticodeVerifier.VerifyFileStream(
+            openReadStream,
+            displayPath,
+            ExpectedPublisherSubjects,
+            allowOnlineRevocation: true);
+
+        if (result.IsFullyVerified)
+        {
+            return true;
+        }
+
+        errorMessage = string.IsNullOrWhiteSpace(result.FailureReason)
+            ? "Update blocked: installer failed Authenticode signature verification."
+            : $"Update blocked: {result.FailureReason}";
+        return false;
     }
 
     private static string ResolveRelaunchExecutablePath()
