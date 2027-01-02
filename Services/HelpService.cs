@@ -41,7 +41,7 @@ public class HelpService : IHelpService
                 NavigationTargetView = "Dashboard",
                 Content =
 @"WELCOME TO PILGRIM CLEANER
-Pilgrim Cleaner is a Windows disk optimization and systems utility developed by Pilgrim Software. It combines the visual polish of modern Fluent Design and Mica backdrops with safe, transparent maintenance standards.
+Pilgrim Cleaner is a Windows disk optimization and systems utility developed by Pilgrim Software. It combines the visual polish of modern Material 3 Cobalt styling and Windows 11 Acrylic backdrops with safe, transparent maintenance standards.
 
 THE THREE-PHASE ENTERPRISE MAINTENANCE WORKFLOW:
 1. Audit & Inspection:
@@ -76,8 +76,11 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
 3. The 24-Hour Safety Buffer:
    Temporary files created or modified within the last 24 hours are STRICTLY PRESERVED. This prevents disruption to active software installers, running background updaters, and active office sessions.
 
-4. Resilient File Handling:
-   Files currently locked or opened by running applications are gracefully bypassed without halting the audit or cleanup process."
+4. Resilient File Handling & Reparse-Point Defense:
+   Files currently locked or opened by running applications are gracefully bypassed without halting the audit or cleanup process. All scans and deletions flow through SafeFileOps, refusing user-planted NTFS junctions/symlinks and verifying each file's real handle location before unlinking.
+
+5. Verified In-App Updates:
+   In-app updates download exclusively from official Inectha/Pilgrim-Cleaner GitHub Releases over HTTPS with validated redirects, cross-checking the release API SHA-256 digest against SHA256SUMS.txt before holding a read-locked handle to launch the installer."
             },
 
             new HelpArticleModel
@@ -96,9 +99,9 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
   Cleans stale temporary files left behind by completed application sessions, strictly preserving files modified within the last 24 hours. Supports multi-profile RDS scanning (--all-profiles).
 
 • Windows Crash Dumps & Diagnostic Minidumps:
-  Reclaims disk space by purging historical memory crash dumps (%SystemRoot%\MEMORY.DMP, Minidump, and WER ReportQueue/ReportArchive) while keeping recent diagnostics (>24h safety buffer).
+  Reclaims disk space by purging historical minidumps (Minidump) and Windows Error Reporting (WER ReportQueue/ReportArchive) files while keeping recent diagnostics (>24h safety buffer).
 
-• Browser Caches (Edge, Chrome, Brave, Firefox):
+• Browser Caches (Microsoft Edge & Google Chrome):
   Cleans cached web images, script buffers, and offline media caches (>24h) without deleting saved passwords, cookies, or browser history.
 
 • Windows Recycle Bin (Native Shell32 API):
@@ -297,10 +300,10 @@ SUPPORTED TARGETS:
                 Id = "automation_scheduler",
                 Title = "11. Background Automation & Windows 11 Alerts",
                 Category = "System Management",
-                Summary = "Configure scheduled weekly maintenance in Windows Task Scheduler and native toast notifications.",
+                Summary = "Configure scheduled daily or weekly maintenance in Windows Task Scheduler and native toast notifications.",
                 IconSymbol = SymbolRegular.Timer24,
-                Keywords = ["automation", "scheduler", "weekly", "toast", "notifications", "silent", "schtasks"],
-                NavigationTargetView = "Automation",
+                Keywords = ["automation", "scheduler", "daily", "weekly", "toast", "notifications", "silent", "schtasks"],
+                NavigationTargetView = "Scheduler",
                 Content =
 @"BACKGROUND AUTOMATION GUIDE:
 
@@ -308,7 +311,7 @@ ZERO IDLE CPU USAGE:
 Pilgrim Cleaner does NOT run a permanent background memory-eating daemon. Instead, it leverages the native Windows Task Scheduler (schtasks.exe).
 
 HOW IT OPERATES:
-1. When activated, a scheduled task ('PilgrimCleanerAutoMaintenance') is registered to run weekly (Sundays at 02:00 AM).
+1. When activated, a scheduled task ('PilgrimCleanerAutoMaintenance') is registered on your chosen daily or weekly schedule (default: Sundays at 02:00 AM).
 2. The task launches Pilgrim Cleaner in silent audit mode ('--silent-audit').
 3. If recoverable junk storage exceeds the threshold, Pilgrim Cleaner dispatches a native Windows 11 Toast Notification inviting you to review or purge.
 4. You can toggle the automation switch ON or OFF at any time."
@@ -322,7 +325,7 @@ HOW IT OPERATES:
                 Summary = "Live operational terminal stream, forensic action logs, and the GNU General Public License v3.",
                 IconSymbol = SymbolRegular.DocumentBulletListClock24,
                 Keywords = ["terminal", "logs", "license", "gnu", "gpl", "open source", "pilgrim", "audit"],
-                NavigationTargetView = "Logs",
+                NavigationTargetView = "Terminal",
                 Content =
 @"ACTION TERMINAL & OPEN SOURCE GNU LICENSE:
 
@@ -347,18 +350,22 @@ Copyright (C) 2026 Pilgrim Software. All rights reserved."
                 Summary = "Headless CLI tool, Windows Server & RDS profiles, JSON telemetry pipelines, Event Log integration, and EDR/AppLocker safety.",
                 IconSymbol = SymbolRegular.WindowConsole20,
                 Keywords = ["cli", "sysadmin", "server", "rds", "json", "powershell", "intune", "rmm", "winget", "applocker", "manual"],
-                NavigationTargetView = "Automation",
+                NavigationTargetView = "Scheduler",
                 Content =
 @"SYSADMIN CLI (pilgrim.exe) & WINDOWS SERVER MAINTENANCE:
 
 Pilgrim Cleaner includes a native console companion binary ('pilgrim.exe') designed for Windows System Administrators, MSPs, and DevOps engineers managing Windows 10/11 Workstations, Windows Servers (2019/2022/2025), and Remote Desktop Services (RDS / Citrix / AVD).
 
 1. CORE CLI COMMANDS:
-• pilgrim audit   [--profile <name>] [--modules <list>] [--all-profiles] [--json]
-• pilgrim clean   [--profile <name>] [--dry-run] [--force] [--all-profiles] [--event-log] [--json]
-• pilgrim status  [--json]
-• pilgrim modules [--json]
-• pilgrim man     [overview | profiles | security | automation | exitcodes]
+• pilgrim audit      [--profile <name>] [--modules <list>] [--all-profiles] [--json]
+• pilgrim clean      [--profile <name>] [--dry-run] [--force] [--detailed-exit-code] [--event-log] [--json]
+• pilgrim status     [--json]
+• pilgrim modules    [--json]
+• pilgrim duplicates [<path>] [--keep oldest|newest] [--recycle] [--dry-run] [--force] [--json]
+• pilgrim spacelens  [<path>] [--min-size-mb <N>] [--json]
+• pilgrim startup    [--json]
+• pilgrim drivers    [--check-whql] [--json]
+• pilgrim man        [overview | profiles | duplicates | spacelens | tools | security | automation | exitcodes]
 
 2. BUILT-IN EXECUTION PROFILES (--profile):
 • server-safe : Targets system_temp, crash_dumps, delivery_optimization, and server_logs (IIS W3SVC & CBS archived logs >14d). Skips browser and developer caches.

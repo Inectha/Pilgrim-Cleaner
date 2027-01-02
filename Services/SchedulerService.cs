@@ -18,6 +18,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
 using Microsoft.Win32;
@@ -47,11 +48,28 @@ public class SchedulerService : ISchedulerService
         catch { }
     }
 
+    private static readonly Regex ValidTaskNameRegex = new(@"^[A-Za-z0-9_\- ]{1,128}$", RegexOptions.Compiled);
+    private static readonly Regex ValidTimeRegex = new(@"^([01][0-9]|2[0-3]):[0-5][0-9]$", RegexOptions.Compiled);
+    private static readonly HashSet<string> ValidDaysOfWeek = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"
+    };
+
+    public static bool IsValidTaskName(string? taskName) =>
+        !string.IsNullOrWhiteSpace(taskName) &&
+        ValidTaskNameRegex.IsMatch(taskName) &&
+        !taskName.Contains("..", StringComparison.Ordinal);
+
+    public static bool IsValidTime(string? time) =>
+        !string.IsNullOrWhiteSpace(time) && ValidTimeRegex.IsMatch(time.Trim());
+
     public bool IsTaskScheduled(string taskName = "PilgrimCleanerAutoMaintenance")
     {
+        if (!IsValidTaskName(taskName))
+            return false;
+
         try
         {
-            RemoveLegacyTaskIfPresent();
             var psi = new ProcessStartInfo
             {
                 FileName = SystemTools.Schtasks,
@@ -65,8 +83,9 @@ public class SchedulerService : ISchedulerService
             proc?.WaitForExit(3000);
             return proc?.ExitCode == 0;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"IsTaskScheduled failed for '{taskName}': {ex.Message}");
             return false;
         }
     }
@@ -86,20 +105,29 @@ public class SchedulerService : ISchedulerService
         if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
             return false;
 
+        if (!IsValidTaskName(taskName) || !IsValidTime(time))
+            return false;
+
+        string sched = scheduleType.ToUpperInvariant().Trim();
+        string day = dayOfWeek.ToUpperInvariant().Trim();
+        if (day.Length > 3) day = day[..3]; // e.g. "Sunday" -> "SUN"
+        if (sched != "DAILY" && !ValidDaysOfWeek.Contains(day))
+            return false;
+
+        string cleanTime = time.Trim();
+
         try
         {
-            string sched = scheduleType.ToUpperInvariant().Trim();
-            string day = dayOfWeek.ToUpperInvariant().Trim();
-            if (day.Length > 3) day = day[..3]; // e.g. "Sunday" -> "SUN"
+            RemoveLegacyTaskIfPresent();
 
             string arguments;
             if (sched == "DAILY")
             {
-                arguments = $"/create /tn \"{taskName}\" /tr \"\\\"{exePath}\\\" --silent-audit\" /sc daily /st {time} /f";
+                arguments = $"/create /tn \"{taskName}\" /tr \"\\\"{exePath}\\\" --silent-audit\" /sc daily /st {cleanTime} /f";
             }
             else
             {
-                arguments = $"/create /tn \"{taskName}\" /tr \"\\\"{exePath}\\\" --silent-audit\" /sc weekly /d {day} /st {time} /f";
+                arguments = $"/create /tn \"{taskName}\" /tr \"\\\"{exePath}\\\" --silent-audit\" /sc weekly /d {day} /st {cleanTime} /f";
             }
 
             var psi = new ProcessStartInfo
@@ -113,14 +141,18 @@ public class SchedulerService : ISchedulerService
             proc?.WaitForExit(5000);
             return proc?.ExitCode == 0;
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"RegisterCustomMaintenanceTask failed for '{taskName}': {ex.Message}");
             return false;
         }
     }
 
     public bool RemoveMaintenanceTask(string taskName = "PilgrimCleanerAutoMaintenance")
     {
+        if (!IsValidTaskName(taskName))
+            return false;
+
         try
         {
             var psi = new ProcessStartInfo
@@ -137,11 +169,13 @@ public class SchedulerService : ISchedulerService
                 return true;
             }
 
-            // Fallback via PowerShell
+            // Fallback via PowerShell using Base64 -EncodedCommand
+            string script = BuildUnregisterTaskScript(taskName);
             var psPsi = new ProcessStartInfo
             {
                 FileName = SystemTools.PowerShell,
-                Arguments = $"-NoProfile -Command \"Unregister-ScheduledTask -TaskName '{taskName}' -Confirm:$false -ErrorAction SilentlyContinue\"",
+                Arguments = "-NoProfile -NonInteractive -EncodedCommand " +
+                            Convert.ToBase64String(Encoding.Unicode.GetBytes(script)),
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
@@ -150,10 +184,24 @@ public class SchedulerService : ISchedulerService
 
             return !IsTaskScheduled(taskName);
         }
-        catch
+        catch (Exception ex)
         {
+            Debug.WriteLine($"RemoveMaintenanceTask failed for '{taskName}': {ex.Message}");
             return false;
         }
+    }
+
+    /// <summary>
+    /// Builds an injection-safe PowerShell script for unregistering a scheduled task.
+    /// The task name is passed exclusively as a Base64 literal.
+    /// </summary>
+    public static string BuildUnregisterTaskScript(string taskName)
+    {
+        string nameB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(taskName ?? string.Empty));
+        return $@"
+$name = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{nameB64}'))
+Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+";
     }
 
     public ScheduledTaskStatusModel GetTaskStatusInfo(string taskName = "PilgrimCleanerAutoMaintenance")
@@ -162,6 +210,8 @@ public class SchedulerService : ISchedulerService
         {
             TaskPath = $"\\{taskName}"
         };
+        if (!IsValidTaskName(taskName))
+            return model;
         try
         {
             var psi = new ProcessStartInfo
@@ -237,6 +287,9 @@ public class SchedulerService : ISchedulerService
 
     public bool RunTaskImmediately(string taskName = "PilgrimCleanerAutoMaintenance")
     {
+        if (!IsValidTaskName(taskName))
+            return false;
+
         try
         {
             var psi = new ProcessStartInfo

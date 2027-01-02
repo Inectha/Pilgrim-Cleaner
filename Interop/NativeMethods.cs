@@ -189,42 +189,10 @@ public static class NativeMethods
     }
 
     /// <summary>
-    /// Tests whether a file is currently open and locked by another process.
-    /// Suppresses exceptions and returns true if locked.
-    /// </summary>
-    public static bool IsFileLocked(FileInfo file)
-    {
-        if (!file.Exists) return false;
-
-        FileStream? stream = null;
-        try
-        {
-            stream = file.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            return false;
-        }
-        catch (IOException)
-        {
-            return true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return true;
-        }
-        catch
-        {
-            return true;
-        }
-        finally
-        {
-            stream?.Dispose();
-        }
-    }
-
-    /// <summary>
     /// Moves a file or directory to the Windows Recycle Bin (with undo support).
-    /// Network shares and removable drives have no Recycle Bin: the Shell would delete
-    /// permanently without asking, so those paths are refused. With
-    /// <paramref name="warnIfPermanent"/> (interactive use only) Windows asks before
+    /// Network shares, removable drives, and junctions/symlinks have no safe Recycle Bin path
+    /// (the Shell could silently delete permanently or follow a redirect), so they are refused.
+    /// With <paramref name="warnIfPermanent"/> (interactive use only) Windows asks before
     /// permanently deleting an item that does not fit in the Recycle Bin.
     /// </summary>
     public static bool SendToRecycleBin(string path, bool warnIfPermanent = false)
@@ -232,7 +200,30 @@ public static class NativeMethods
         if (string.IsNullOrWhiteSpace(path) || (!File.Exists(path) && !Directory.Exists(path)))
             return false;
 
-        if (!IsOnFixedLocalDrive(path))
+        string full;
+        try
+        {
+            full = Path.GetFullPath(path);
+        }
+        catch
+        {
+            return false;
+        }
+
+        // Refuse reparse points on the target itself and untrusted junctions in any parent.
+        if (SafeFileOps.IsReparsePoint(full))
+            return false;
+
+        string? parentDir = Path.GetDirectoryName(full);
+        if (string.IsNullOrWhiteSpace(parentDir) ||
+            !SafeFileOps.TryResolveTrustedDirectory(parentDir, out string? resolvedParent, out _) ||
+            resolvedParent == null)
+        {
+            return false;
+        }
+
+        string comparableParent = StripExtendedPrefix(resolvedParent);
+        if (!IsOnFixedLocalDrive(full) || !IsOnFixedLocalDrive(comparableParent))
             return false;
 
         try
@@ -244,7 +235,7 @@ public static class NativeMethods
             var fileOp = new SHFILEOPSTRUCT
             {
                 wFunc = FO_DELETE,
-                pFrom = Path.GetFullPath(path) + '\0' + '\0', // Must be double-null terminated
+                pFrom = full + '\0' + '\0', // Must be double-null terminated
                 fFlags = flags
             };
             int result = SHFileOperation(ref fileOp);
@@ -254,6 +245,15 @@ public static class NativeMethods
         {
             return false;
         }
+    }
+
+    private static string StripExtendedPrefix(string path)
+    {
+        if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+            return @"\\" + path[8..];
+        if (path.StartsWith(@"\\?\", StringComparison.OrdinalIgnoreCase))
+            return path[4..];
+        return path;
     }
 
     private static bool IsOnFixedLocalDrive(string path)

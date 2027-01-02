@@ -82,18 +82,18 @@ public class DeliveryOptimizationCleanerModule : CleanerModuleBase
                 if (ct.IsCancellationRequested) break;
 
                 long length = 0;
-                DateTime lastWriteUtc = DateTime.MinValue;
+                DateTime newestUtc = DateTime.MinValue;
                 try
                 {
                     length = file.Length;
-                    lastWriteUtc = file.LastWriteTimeUtc;
+                    newestUtc = GetNewestTimestampUtc(file);
                 }
                 catch
                 {
                     continue;
                 }
 
-                TimeSpan age = now - lastWriteUtc;
+                TimeSpan age = now - newestUtc;
                 if (age < options.AgeSafetyBuffer)
                 {
                     skippedCount++;

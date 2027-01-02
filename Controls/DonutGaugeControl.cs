@@ -74,6 +74,16 @@ public class DonutGaugeControl : FrameworkElement
         set => SetValue(StatusBadgeTextProperty, value);
     }
 
+    private static readonly SolidColorBrush TipGlowBrush = CreateFrozenBrush(Color.FromRgb(76, 141, 246));
+    private static readonly SolidColorBrush TipCoreBrush = CreateFrozenBrush(Colors.White);
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
     private readonly Pen _trackPen;
     private readonly Pen _glowPen;
     private readonly Pen _fillPen;
@@ -169,14 +179,14 @@ public class DonutGaugeControl : FrameworkElement
             // Draw primary gradient arc
             dc.DrawGeometry(null, _fillPen, activeGeom);
 
-            // Draw bright cyan tip particle at current position
+            // Draw Cobalt tip particle at current position
             double tipAngleRad = (startAngleDeg + activeSweepDeg) * Math.PI / 180.0;
             Point tipPoint = new(
                 center.X + radius * Math.Cos(tipAngleRad),
                 center.Y + radius * Math.Sin(tipAngleRad));
 
-            dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(0, 229, 255)), null, tipPoint, 4.5, 4.5);
-            dc.DrawEllipse(new SolidColorBrush(Colors.White), null, tipPoint, 2.5, 2.5);
+            dc.DrawEllipse(TipGlowBrush, null, tipPoint, 4.5, 4.5);
+            dc.DrawEllipse(TipCoreBrush, null, tipPoint, 2.5, 2.5);
         }
 
         // 3. Render center typography

@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -52,6 +53,9 @@ public static class Program
             cts.Cancel();
         };
 
+        bool wantsJson = args.Any(a => a.Equals("--json", StringComparison.OrdinalIgnoreCase) || a.Equals("-j", StringComparison.OrdinalIgnoreCase));
+        bool wantsEventLog = args.Any(a => a.Equals("--event-log", StringComparison.OrdinalIgnoreCase));
+
         try
         {
             if (args.Length == 0)
@@ -81,8 +85,11 @@ public static class Program
 
             if (!TryParseArguments(args, out var parsed, out string? parseError))
             {
-                WriteError(parseError ?? "Invalid command-line arguments.", parsed.UseColor);
-                Console.Error.WriteLine("Run 'pilgrim man' or 'pilgrim --help' for usage instructions.");
+                WriteCliError(parsed.Json || wantsJson, parseError ?? "Invalid command-line arguments.", 4, parsed.UseColor);
+                if (!parsed.Json && !wantsJson)
+                {
+                    Console.Error.WriteLine("Run 'pilgrim man' or 'pilgrim --help' for usage instructions.");
+                }
                 return 4;
             }
 
@@ -96,17 +103,39 @@ public static class Program
                 "spacelens" or "large" => await ExecuteSpaceLensAsync(parsed, cts.Token),
                 "startup" or "boot" => await ExecuteStartupAsync(parsed, cts.Token),
                 "drivers" or "whql" => await ExecuteDriversAsync(parsed, cts.Token),
-                _ => UnknownCommand(parsed.Command, parsed.UseColor)
+                _ => UnknownCommand(parsed.Command, parsed.Json, parsed.UseColor)
             };
         }
         catch (OperationCanceledException)
         {
-            Console.Error.WriteLine("\n[CANCELLED] Operation aborted by user signal (Ctrl+C).");
+            if (wantsJson)
+            {
+                WriteCliError(true, "Operation aborted by user signal (Ctrl+C).", 10, false);
+            }
+            else
+            {
+                Console.Error.WriteLine("\n[CANCELLED] Operation aborted by user signal (Ctrl+C).");
+            }
             return 10;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[FATAL ERROR] {ex.Message}");
+            if (wantsEventLog)
+            {
+                EventLogService.WriteEvent(
+                    EventLogService.EventIdExecutionError,
+                    EventLogEntryType.Error,
+                    $"Unhandled CLI execution error: {ex.Message}");
+            }
+
+            if (wantsJson)
+            {
+                WriteCliError(true, ex.Message, 10, false);
+            }
+            else
+            {
+                Console.Error.WriteLine($"[FATAL ERROR] {ex.Message}");
+            }
             return 10;
         }
     }
@@ -136,7 +165,7 @@ public static class Program
 
         if (!ConfigureModules(engine, opts, engineOptions, out string? modError))
         {
-            WriteError(modError!, opts.UseColor);
+            WriteCliError(opts.Json, modError!, 4, opts.UseColor);
             return 4;
         }
 
@@ -260,7 +289,7 @@ public static class Program
 
         if (!ConfigureModules(engine, opts, engineOptions, out string? modError))
         {
-            WriteError(modError!, opts.UseColor);
+            WriteCliError(opts.Json, modError!, 4, opts.UseColor);
             return 4;
         }
 
@@ -297,18 +326,53 @@ public static class Program
 
         if (totalRecoverableBytes == 0 && totalRecoverableFiles == 0)
         {
+            sw.Stop();
+            if (opts.WriteEventLog)
+            {
+                EventLogService.WriteEvent(
+                    EventLogService.EventIdCleanSuccess,
+                    EventLogEntryType.Information,
+                    $"Storage {(engineOptions.DryRun ? "Dry-Run" : "Cleanup")} finished in {sw.Elapsed.TotalSeconds:N1}s. System already clean (0 B, 0 files). Protected (<{engineOptions.AgeSafetyBuffer.TotalHours:N0}h): {totalProtectedFiles:N0}. Profile: {engineOptions.Profile}.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(opts.LogFile))
+            {
+                AppendLogFile(opts.LogFile!, engineOptions.DryRun ? "DRY-RUN" : "CLEAN", engineOptions, 0L, 0, totalProtectedBytes, totalProtectedFiles, sw.Elapsed);
+            }
+
             if (opts.Json)
             {
-                Console.WriteLine(JsonSerializer.Serialize(new
+                var emptyPayload = new
                 {
                     command = "clean",
+                    version = CliVersion,
+                    computerName = Environment.MachineName,
+                    userName = Environment.UserName,
+                    isAdministrator = NativeMethods.IsRunningAsAdministrator(),
                     dryRun = engineOptions.DryRun,
                     status = "clean",
+                    profile = engineOptions.Profile.ToString(),
+                    allProfiles = engineOptions.AllProfiles,
+                    elapsedSeconds = Math.Round(sw.Elapsed.TotalSeconds, 2),
                     totalCleanedBytes = 0L,
                     formattedCleanedBytes = "0 B",
                     totalCleanedFiles = 0,
-                    exitCode = 0
-                }, JsonOptions));
+                    totalSkippedLockedFiles = 0,
+                    totalProtectedFiles,
+                    totalFailedFiles = 0,
+                    exitCode = 0,
+                    modules = engine.Modules.Where(m => m.IsEnabled).Select(m => new
+                    {
+                        id = m.Id,
+                        cleanedBytes = 0L,
+                        formattedCleaned = "0 B",
+                        cleanedFiles = 0,
+                        skippedLockedFiles = 0,
+                        failedFiles = 0,
+                        elapsedMs = 0.0
+                    })
+                };
+                Console.WriteLine(JsonSerializer.Serialize(emptyPayload, JsonOptions));
             }
             else
             {
@@ -324,7 +388,7 @@ public static class Program
         {
             if (Console.IsInputRedirected || opts.Json)
             {
-                WriteError("Unattended or --json session detected without '--force' (-y) or '--dry-run'. Aborting to prevent unintended deletion.", opts.UseColor);
+                WriteCliError(opts.Json, "Unattended or --json session detected without '--force' (-y) or '--dry-run'. Aborting to prevent unintended deletion.", 4, opts.UseColor);
                 return 4;
             }
 
@@ -563,7 +627,7 @@ public static class Program
             int toRecycle = groups.Sum(g => g.RedundantCopies);
             if (Console.IsInputRedirected || opts.Json)
             {
-                WriteError("Recycling duplicates needs confirmation. Add '--force' (-y) for unattended runs, or '--dry-run' to preview.", opts.UseColor);
+                WriteCliError(opts.Json, "Recycling duplicates needs confirmation. Add '--force' (-y) for unattended runs, or '--dry-run' to preview.", 4, opts.UseColor);
                 return 4;
             }
 
@@ -577,17 +641,31 @@ public static class Program
             }
         }
 
-        if (opts.RecycleDuplicates && groups.Count > 0)
-        {
-            foreach (var group in groups)
-            {
-                var ordered = opts.KeepStrategy.Equals("newest", StringComparison.OrdinalIgnoreCase)
-                    ? group.Copies.OrderByDescending(c => c.LastModified).ToList()
-                    : group.Copies.OrderBy(c => c.LastModified).ToList();
+        int plannedRecycleFiles = 0;
+        long plannedRecycleBytes = 0;
 
+        foreach (var group in groups)
+        {
+            var ordered = opts.KeepStrategy.Equals("newest", StringComparison.OrdinalIgnoreCase)
+                ? group.Copies.OrderByDescending(c => c.LastModified).ToList()
+                : group.Copies.OrderBy(c => c.LastModified).ToList();
+
+            // Always sync IsOriginal with the selected --keep strategy for both JSON and table output.
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                ordered[i].IsOriginal = (i == 0);
+            }
+
+            if (opts.RecycleDuplicates)
+            {
                 for (int i = 1; i < ordered.Count; i++)
                 {
-                    if (opts.DryRun || service.RecycleDuplicate(ordered[i].FullPath, ordered[0].FullPath))
+                    if (opts.DryRun)
+                    {
+                        plannedRecycleFiles++;
+                        plannedRecycleBytes += ordered[i].SizeBytes;
+                    }
+                    else if (service.RecycleDuplicate(ordered[i].FullPath, ordered[0].FullPath))
                     {
                         recycledFiles++;
                         recycledBytes += ordered[i].SizeBytes;
@@ -610,10 +688,13 @@ public static class Program
                 totalRedundantFiles = totalRedundant,
                 totalWastedBytes = totalWasted,
                 formattedWastedBytes = CleanItemModel.FormatBytes(totalWasted),
-                recycled = opts.RecycleDuplicates,
+                dryRun = opts.DryRun,
+                recycled = opts.RecycleDuplicates && !opts.DryRun,
                 keepStrategy = opts.KeepStrategy,
                 recycledFiles,
                 recycledBytes,
+                plannedRecycleFiles,
+                plannedRecycleBytes,
                 groups = groups.Select(g => new
                 {
                     sha256 = g.FileHash,
@@ -646,7 +727,14 @@ public static class Program
         }
         if (opts.RecycleDuplicates)
         {
-            WriteColored($"\n  [RECYCLED] Sent {recycledFiles:N0} duplicate files ({CleanItemModel.FormatBytes(recycledBytes)}) to Windows Recycle Bin (kept {opts.KeepStrategy}).\n", ConsoleColor.Green, opts.UseColor);
+            if (opts.DryRun)
+            {
+                WriteColored($"\n  [DRY-RUN] Would send {plannedRecycleFiles:N0} duplicate files ({CleanItemModel.FormatBytes(plannedRecycleBytes)}) to Windows Recycle Bin (kept {opts.KeepStrategy}). Zero files were moved.\n", ConsoleColor.Cyan, opts.UseColor);
+            }
+            else
+            {
+                WriteColored($"\n  [RECYCLED] Sent {recycledFiles:N0} duplicate files ({CleanItemModel.FormatBytes(recycledBytes)}) to Windows Recycle Bin (kept {opts.KeepStrategy}).\n", ConsoleColor.Green, opts.UseColor);
+            }
         }
         return 0;
     }
@@ -809,9 +897,10 @@ public static class Program
         return 0;
     }
 
-    private static bool ConfigureModules(EngineService engine, CliOptions opts, EngineOptions engineOptions, out string? error)
+    internal static bool ConfigureModules(EngineService engine, CliOptions opts, EngineOptions engineOptions, out string? error)
     {
         error = null;
+        var validIds = engine.Modules.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // 1. Apply profile defaults first
         if (engineOptions.Profile != CleanupProfile.Default)
@@ -839,7 +928,6 @@ public static class Program
         // 2. Explicit --modules filter
         if (opts.IncludedModules.Count > 0)
         {
-            var validIds = engine.Modules.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var req in opts.IncludedModules)
             {
                 if (!validIds.Contains(req))
@@ -851,9 +939,18 @@ public static class Program
             engine.SetEnabledModules(opts.IncludedModules);
         }
 
-        // 3. Explicit --exclude filter
+        // 3. Explicit --exclude filter (validate IDs so typos never leave a module silently enabled)
         if (opts.ExcludedModules.Count > 0)
         {
+            foreach (var excl in opts.ExcludedModules)
+            {
+                if (!validIds.Contains(excl))
+                {
+                    error = $"Unknown module ID '{excl}' in --exclude. Run 'pilgrim modules' to view valid IDs.";
+                    return false;
+                }
+            }
+
             foreach (var m in engine.Modules)
             {
                 if (opts.ExcludedModules.Contains(m.Id))
@@ -922,22 +1019,52 @@ public static class Program
     {
         try
         {
-            string? dir = Path.GetDirectoryName(Path.GetFullPath(logFilePath));
-            if (!string.IsNullOrWhiteSpace(dir) && !Directory.Exists(dir))
+            string fullLogPath = Path.GetFullPath(logFilePath);
+            if (File.Exists(fullLogPath) && SafeFileOps.IsReparsePoint(fullLogPath))
             {
-                Directory.CreateDirectory(dir);
+                Debug.WriteLine($"Refusing to append log file through reparse point: {fullLogPath}");
+                return;
+            }
+
+            string? dir = Path.GetDirectoryName(fullLogPath);
+            if (!string.IsNullOrWhiteSpace(dir))
+            {
+                // Validate the nearest existing ancestor BEFORE creating directories so SYSTEM runs
+                // cannot create subfolders behind a user-planted junction.
+                string? existingAncestor = dir;
+                while (!string.IsNullOrEmpty(existingAncestor) && !Directory.Exists(existingAncestor))
+                {
+                    existingAncestor = Path.GetDirectoryName(existingAncestor);
+                }
+
+                if (!string.IsNullOrEmpty(existingAncestor) &&
+                    !SafeFileOps.TryResolveTrustedDirectory(existingAncestor, out _, out string? ancestorReason))
+                {
+                    Debug.WriteLine($"Refusing to create/write log file under untrusted directory '{existingAncestor}': {ancestorReason}");
+                    return;
+                }
+
+                if (!Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                if (!SafeFileOps.TryResolveTrustedDirectory(dir, out _, out string? reason))
+                {
+                    Debug.WriteLine($"Refusing to write log file into untrusted directory '{dir}': {reason}");
+                    return;
+                }
             }
 
             string line = $"{DateTime.UtcNow:O} | {Environment.MachineName} | {action} | Profile={options.Profile} | AllProfiles={options.AllProfiles} | Reclaimed/Recoverable={CleanItemModel.FormatBytes(bytes)} ({files} files) | Protected={CleanItemModel.FormatBytes(protectedBytes)} ({protectedFiles} files) | Elapsed={elapsed.TotalSeconds:N2}s{Environment.NewLine}";
-            File.AppendAllText(logFilePath, line);
+            File.AppendAllText(fullLogPath, line);
         }
-        catch
+        catch (Exception ex)
         {
-            // Do not crash CLI execution if log file path is unwritable
+            Debug.WriteLine($"Failed to append log file '{logFilePath}': {ex.Message}");
         }
     }
 
-    private static bool TryParseArguments(string[] args, out CliOptions options, out string? error)
+    internal static bool TryParseArguments(string[] args, out CliOptions options, out string? error)
     {
         options = new CliOptions
         {
@@ -1051,27 +1178,27 @@ public static class Program
                     break;
 
                 case "--min-age":
-                    if (i + 1 >= args.Length || !double.TryParse(args[++i], out double hours) || hours < 0)
+                    if (i + 1 >= args.Length || !double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out double hours) || !double.IsFinite(hours) || hours < 0)
                     {
-                        error = "Invalid value for --min-age. Expected non-negative number of hours (e.g. 24).";
+                        error = "Invalid value for --min-age. Expected non-negative finite number of hours (e.g. 24).";
                         return false;
                     }
                     options.MinAgeHours = hours;
                     break;
 
                 case "--server-log-days":
-                    if (i + 1 >= args.Length || !double.TryParse(args[++i], out double days) || days < 0)
+                    if (i + 1 >= args.Length || !double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out double days) || !double.IsFinite(days) || days < 0)
                     {
-                        error = "Invalid value for --server-log-days. Expected non-negative number of days (e.g. 14).";
+                        error = "Invalid value for --server-log-days. Expected non-negative finite number of days (e.g. 14).";
                         return false;
                     }
                     options.ServerLogDays = days;
                     break;
 
                 case "--fail-threshold-gb":
-                    if (i + 1 >= args.Length || !double.TryParse(args[++i], out double threshGb) || threshGb <= 0)
+                    if (i + 1 >= args.Length || !double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out double threshGb) || !double.IsFinite(threshGb) || threshGb <= 0)
                     {
-                        error = "Invalid value for --fail-threshold-gb. Expected positive number in GB (e.g. 10).";
+                        error = "Invalid value for --fail-threshold-gb. Expected positive finite number in GB (e.g. 10).";
                         return false;
                     }
                     options.FailThresholdGb = threshGb;
@@ -1127,9 +1254,9 @@ public static class Program
                     break;
 
                 case "--min-size-mb":
-                    if (i + 1 >= args.Length || !double.TryParse(args[++i], out double minMb) || minMb <= 0)
+                    if (i + 1 >= args.Length || !double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out double minMb) || !double.IsFinite(minMb) || minMb <= 0)
                     {
-                        error = "Invalid value for --min-size-mb. Expected positive number in MB (e.g. 50).";
+                        error = "Invalid value for --min-size-mb. Expected positive finite number in MB (e.g. 50).";
                         return false;
                     }
                     options.MinSizeMb = minMb;
@@ -1153,10 +1280,27 @@ public static class Program
         return true;
     }
 
-    private static int UnknownCommand(string cmd, bool useColor)
+    private static int UnknownCommand(string cmd, bool json, bool useColor)
     {
-        WriteError($"Unknown command '{cmd}'. Valid commands: audit, clean, status, modules, duplicates, spacelens, startup, drivers, man.", useColor);
+        WriteCliError(json, $"Unknown command '{cmd}'. Valid commands: audit, clean, status, modules, duplicates, spacelens, startup, drivers, man.", 4, useColor);
         return 4;
+    }
+
+    private static void WriteCliError(bool json, string msg, int exitCode, bool useColor)
+    {
+        if (json)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                status = "error",
+                exitCode,
+                error = msg
+            }, JsonOptions));
+        }
+        else
+        {
+            WriteError(msg, useColor);
+        }
     }
 
     private static void WriteError(string msg, bool useColor)
@@ -1207,7 +1351,7 @@ public static class Program
         return value.Length <= maxLength ? value : value[..(maxLength - 2)] + "..";
     }
 
-    private sealed class CliOptions
+    internal sealed class CliOptions
     {
         public string Command { get; set; } = "audit";
         public CleanupProfile Profile { get; set; } = CleanupProfile.Default;

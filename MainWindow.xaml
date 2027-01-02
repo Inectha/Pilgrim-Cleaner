@@ -847,7 +847,7 @@
 
                                                                         <CheckBox Grid.Column="0"
                                                                                   IsChecked="{Binding IsSelected}"
-                                                                                  IsEnabled="{Binding Status, Converter={StaticResource StringToVis}, ConverterParameter=Scanned}"
+                                                                                  IsEnabled="{Binding Status, Converter={StaticResource StringToBool}, ConverterParameter=Scanned}"
                                                                                   VerticalAlignment="Center"
                                                                                   Margin="0,0,10,0" />
 
@@ -859,7 +859,7 @@
                                                                                        FontSize="13"
                                                                                        FontWeight="SemiBold"
                                                                                        Foreground="#FFB800"
-                                                                                       Visibility="{Binding SkipReason, Converter={StaticResource BoolToVis}}" />
+                                                                                       Visibility="{Binding SkipReason, Converter={StaticResource StringNotEmptyToVis}}" />
                                                                         </StackPanel>
 
                                                                         <!-- Age badge -->
@@ -3051,7 +3051,6 @@
                                     Cursor="Hand"
                                     Padding="8,4">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding IsLogDrawerOpen, Converter={StaticResource StringToVis}, ConverterParameter=True}" />
                                     <ui:SymbolIcon Symbol="ChevronDown24" FontSize="15" Visibility="{Binding IsLogDrawerOpen, Converter={StaticResource BoolToVis}}" />
                                     <ui:SymbolIcon Symbol="ChevronUp24" FontSize="15" Visibility="{Binding IsLogDrawerOpen, Converter={StaticResource InvertedBoolToVis}}" />
                                 </StackPanel>

@@ -9,22 +9,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.2.4] — 2027-01-02
+
+### Security
+- **File & Reparse-Point Safety (`Interop/SafeFileOps.cs`, `Interop/NativeMethods.cs`, `Modules/CleanerModuleBase.cs`, `Services/PrivacyService.cs`, `Services/AppManagerService.cs`):**
+  - Added handle-verified `DeleteEmptyDirectoryIfAt`, `SafeDeleteDirectoryTree`, and `SafeMeasureDirectory` helpers that refuse junctions and symbolic links and verify final resolved paths before deletion.
+  - Migrated `AppManagerService` leftover sizing/deletion, `PrivacyService` audit/purge, and `CleanerModuleBase.SafeDeleteEmptyDirectories` to `SafeFileOps`.
+  - Hardened `NativeMethods.SendToRecycleBin` with reparse-point and trusted-parent directory validation, and removed the unused `NativeMethods.IsFileLocked` helper.
+- **In-App Updater Supply-Chain & Staging Hardening (`Services/UpdateService.cs`):**
+  - Scoped trusted GitHub URLs strictly to `Inectha/Pilgrim-Cleaner`, disabled blind HTTP auto-redirects with explicit CDN redirect validation, and cross-checked the GitHub Releases API SHA-256 digest against `SHA256SUMS.txt`.
+  - Made `LaunchInstallerAndRequestRestart` fail-closed on unverified paths while holding a `FileShare.Read` lock across re-verification and launch, relaunched exclusively from `%ProgramFiles%\Pilgrim Cleaner\PilgrimCleaner.exe`, and replaced recursive staging cleanup with non-recursive reparse-safe cleanup.
+- **PowerShell & External Process Hardening (`Services/AppManagerService.cs`, `Modules/DismComponentCleanerModule.cs`, `Services/SchedulerService.cs`):**
+  - Switched `Remove-AppxPackage`, elevated DISM invocation, and scheduled-task removal fallback to Base64 `-EncodedCommand` using absolute `SystemTools` paths, with async stdout/stderr draining and UAC-cancel exit handling (`1223`) for DISM.
+  - Added strict validation for scheduled task names, days, and times, removed deletion side-effects from `SchedulerService.IsTaskScheduled`, and hardened `AppManagerService.GetOrphanCleanupCommand` against control characters and PowerShell 5.1 typographic single-quote delimiters.
+- **CI/CD & Supply-Chain Hardening (`.github/workflows/`):**
+  - SHA-pinned all GitHub Actions, isolated `contents: write` into a dedicated `release` job, enforced strict semver validation on `v*` release tags, passed dynamic values via `env:`, added `-warnaserror` and `concurrency:` to `ci.yml`, added read-only CLI smoke checks (`--version`, `modules --json`, `clean --json` exit 4 guardrail), and enabled SLSA Build Provenance attestations (`actions/attest@v4`) for tagged releases.
+
+### Fixed
+- **Cleaning Engine & Modules:**
+  - Enforced the 24-hour age safety buffer against the newer of `CreationTimeUtc` and `LastWriteTimeUtc` across all 6 cleaning modules so freshly created or extracted files with older modification timestamps remain protected.
+  - Fixed `--exclude-path` byte totals in `EngineService`, eliminated double-counting of locked files in `DeveloperCacheCleanerModule`, fixed a 2–4 GB integer cast overflow in `DuplicatesService.ComputeHeaderHash`, and removed disk mutations from `StartupService` read-only enumeration.
+- **Sysadmin CLI (`cli/Program.cs`, `cli/TerminalManual.cs`):**
+  - Parsed numeric flags (`--min-age`, `--server-log-days`, `--fail-threshold-gb`, `--min-size-mb`) with `CultureInfo.InvariantCulture` and `double.IsFinite` checks so decimal values work reliably on EU locales and reject `NaN`/`Infinity`.
+  - Validated `--exclude` module IDs, fixed `duplicates --dry-run` and `--keep newest` reporting (`dryRun`, `recycled`, `plannedRecycleFiles`, `isOriginal`), emitted a complete 0-byte `clean --json` schema while honoring `--event-log`/`--log-file`, standardized JSON error responses, logged Event ID `1003` on unhandled fatal errors, and verified log-file ancestor directories before creating subfolders.
+  - Synchronized `TerminalManual.cs` synopsis, flags, JSON format documentation, and `--detailed-exit-code` behavior.
+- **WPF UI, Help & Assets:**
+  - Added `StringNotEmptyToVisibilityConverter` for `SkipReason`, corrected checkbox `IsEnabled` binding to `StringToBool`, removed the stray `Visibility` text binding in the log drawer, and replaced the legacy `#00E5FF` per-frame tip brush in `DonutGaugeControl` with a frozen Cobalt brush.
+  - Fixed broken `NavigationTargetView` links and outdated content in `HelpService.cs`, copied `Assets/PilgrimIconP.png` to the output directory for toast notification icons, and removed the duplicate `Assets/DesktopIcon.png` asset and `--generate-assets` helper.
+
 ### Changed
 - **GitHub Product Page & README (`docs/`, `README.md`):**
   - Harmonized the GitHub Pages site (`docs/styles.css`, `docs/index.html`), `README.md` badges, and `CONTRIBUTING.md` to the **Material 3 Cobalt + Acrylic** palette (`#0B57D0`, `#2575FC`, `#4C8DF6`, `#A8C7FA`, `#81C995`).
   - Promoted live Winget installation (`winget install PilgrimSoftware.PilgrimCleaner`, merged in `microsoft/winget-pkgs#486301`), added clickable Product Page and Winget badges to `README.md`, and corrected module descriptions to match the codebase (`DISM WinSxS`, `pnpm`, In-App Updater, full CLI command list).
   - Optimized `docs/assets/icon.png` (128×128, 22 KB), added a 1200×630 Material 3 Cobalt social preview (`docs/assets/social-preview.png`), improved SEO/OpenGraph metadata, fixed the silent-flag copy mismatch, and enhanced keyboard/accessibility support.
   - Documented the desktop GUI's transparent startup update check against `api.github.com`.
-- **Repository Hygiene & Tooling:**
-  - Added `PilgrimCleaner.slnx` solution file, updated `dotnet.cmd` to prefer `PATH`/`DOTNET_ROOT`, excluded `docs/` and `.agents/` in `PilgrimCleaner.csproj`, tightened `.gitignore` and `.gitattributes`, and removed unused `Run-Pilgrim.bat` and ~1.5 MB of unreferenced PNG assets (`PilgrimEmblemFull.png`, `PilgrimText.png`).
+- **Repository Hygiene, Build & Tooling:**
+  - Added `PilgrimCleaner.slnx` solution file, updated `dotnet.cmd` to prefer `PATH`/`DOTNET_ROOT` and preserve exit codes reliably inside conditional blocks, excluded `docs/` and `.agents/` in `PilgrimCleaner.csproj`, tightened `.gitignore` and `.gitattributes`, and removed unused `Run-Pilgrim.bat` and ~1.5 MB of unreferenced PNG assets (`PilgrimEmblemFull.png`, `PilgrimText.png`).
   - Updated `installer/PilgrimCleaner.iss` to require `/DMyAppVersion` explicitly and refreshed `winget/*.yaml` template placeholders (no hardcoded real hashes).
 - **Documentation & Governance:**
   - Updated `SECURITY.md` supported versions (`1.2.x` only) and added a public **Code Signing Policy** aligned with SignPath Foundation OSS requirements.
   - Updated `INSTALL.md`, `CONTRIBUTING.md`, issue/PR templates, and added `.github/release.yml`, `.github/CODEOWNERS`, and `.github/dependabot.yml`.
-
-### Security
-- **CI/CD & Supply-Chain Hardening (`.github/workflows/`):**
-  - SHA-pinned all GitHub Actions, isolated `contents: write` into a dedicated `release` job, enforced strict semver validation on `v*` release tags, passed dynamic values via `env:`, added `-warnaserror` and `concurrency:` to `ci.yml`, added read-only CLI smoke checks (`--version`, `modules --json`, `clean --json` exit 4 guardrail), and enabled SLSA Build Provenance attestations (`actions/attest@v4`) for tagged releases.
+- **Testing & Automated Guardrails (`Tests/`):**
+  - Isolated leftover tests strictly under `%TEMP%`, enforced hard failures when NTFS junction setup fails, and expanded the test suite to **43 tests** covering security regressions, PowerShell AST validation, CLI locale/JSON/dry-run contracts, static forbidden-API checks, and documentation/navigation consistency.
 
 ---
 

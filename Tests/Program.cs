@@ -17,8 +17,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
@@ -39,12 +42,6 @@ public class Program
     [STAThread]
     public static async Task<int> Main(string[] args)
     {
-        if (args.Length > 0 && args[0] == "--generate-assets")
-        {
-            GenerateBrandAssets();
-            return 0;
-        }
-
         if (args.Length > 0 && args[0] == "--user-audit")
         {
             return await RunUserMeticulousAudit();
@@ -90,6 +87,15 @@ public class Program
         await RunTest("In-App Updater: Release Parsing, URL & SHA-256 Guardrails", TestUpdateServiceSecurity);
         await RunTest("In-App Updater: Relaunch Script Is Injection-Safe & Parses", TestUpdateRelaunchScriptSafety);
         await RunTest("Scheduler: Toast Notification Script Is Injection-Safe & Parses", TestToastNotificationScriptSafety);
+        await RunTest("Safety Policy: Backdated Mtime With Fresh Ctime Protected", TestAgeBufferCreationTimeProtection);
+        await RunTest("Safety Policy: SafeFileOps Empty Dir & Recycle Bin Guardrails", TestEmptyDirAndRecycleBinGuardrails);
+        await RunTest("Privacy Shield: Junction Traversal Refused (Audit & Purge)", TestPrivacyJunctionRefused);
+        await RunTest("App Manager: Leftover Junction & AppX Script Guardrails", TestAppManagerRing1Security);
+        await RunTest("DISM & Scheduler: Scripts Injection-Safe & Task Name Validation", TestDismAndSchedulerSecurity);
+        await RunTest("Engine Service: --exclude-path Subtracts Excluded Bytes", TestEngineExcludePathSubtractsBytes);
+        await RunTest("Sysadmin CLI: Locale, Exclude Validation, JSON & Dry-Run", TestCliRing1Contracts);
+        await RunTest("Static Guardrail: No Forbidden File/Process APIs in Core", TestStaticSafetyGuardrails);
+        await RunTest("Docs Guardrail: Help Targets & CLI Manual Consistency", TestDocumentationConsistency);
 
         Console.WriteLine();
         Console.WriteLine("---------------------------------------------------------------");
@@ -172,9 +178,13 @@ public class Program
             await File.WriteAllTextAsync(recentFile, "Recent temp data");
             await File.WriteAllTextAsync(oldFile, "Old temp data");
 
-            // Set file times
-            File.SetLastWriteTimeUtc(recentFile, DateTime.UtcNow.AddHours(-2)); // 2 hours old (<24h)
-            File.SetLastWriteTimeUtc(oldFile, DateTime.UtcNow.AddHours(-48));    // 48 hours old (>24h)
+            // Set both creation and write times
+            DateTime twoHoursAgo = DateTime.UtcNow.AddHours(-2);
+            DateTime twoDaysAgo = DateTime.UtcNow.AddHours(-48);
+            File.SetCreationTimeUtc(recentFile, twoHoursAgo);
+            File.SetLastWriteTimeUtc(recentFile, twoHoursAgo); // 2 hours old (<24h)
+            File.SetCreationTimeUtc(oldFile, twoDaysAgo);
+            File.SetLastWriteTimeUtc(oldFile, twoDaysAgo);      // 48 hours old (>24h)
 
             var module = new TestFolderCleanerModule(testDir);
             var options = new EngineOptions
@@ -258,12 +268,11 @@ public class Program
         {
             string victimFile = Path.Combine(victimDir, "important.docx");
             await File.WriteAllTextAsync(victimFile, "someone else's document");
-            File.SetLastWriteTimeUtc(victimFile, DateTime.UtcNow.AddDays(-3));
-            if (!TryCreateJunction(junctionRoot, victimDir, out string reason))
-            {
-                Console.Write($"(Junction creation not permitted in this environment, skipped: {reason}) ");
-                return;
-            }
+            DateTime oldVictim = DateTime.UtcNow.AddDays(-3);
+            File.SetCreationTimeUtc(victimFile, oldVictim);
+            File.SetLastWriteTimeUtc(victimFile, oldVictim);
+            Assert(TryCreateJunction(junctionRoot, victimDir, out string reason),
+                $"Test setup failed: mklink /J is required for junction refusal verification ({reason}).");
 
             var module = new TestFolderCleanerModule(junctionRoot);
             var scan = await module.ScanAsync(new EngineOptions { AgeSafetyBuffer = TimeSpan.FromHours(24) }, new Progress<ScanProgressReport>(), CancellationToken.None);
@@ -298,8 +307,11 @@ public class Program
             await File.WriteAllTextAsync(scannedFile, "temp");
             await File.WriteAllTextAsync(plainFile, "temp");
             await File.WriteAllTextAsync(victimFile, "someone else's file");
+            File.SetCreationTimeUtc(scannedFile, old);
             File.SetLastWriteTimeUtc(scannedFile, old);
+            File.SetCreationTimeUtc(plainFile, old);
             File.SetLastWriteTimeUtc(plainFile, old);
+            File.SetCreationTimeUtc(victimFile, old);
             File.SetLastWriteTimeUtc(victimFile, old);
             File.SetAttributes(plainFile, FileAttributes.ReadOnly); // read-only temp files must still be removed
 
@@ -308,11 +320,8 @@ public class Program
             Assert(scan.Items.Count == 2, $"Expected 2 scanned files, got {scan.Items.Count}.");
 
             Directory.Move(sub, sub + "_moved");
-            if (!TryCreateJunction(sub, victimDir, out string reason))
-            {
-                Console.Write($"(Junction creation not permitted in this environment, skipped: {reason}) ");
-                return;
-            }
+            Assert(TryCreateJunction(sub, victimDir, out string reason),
+                $"Test setup failed: mklink /J is required for junction swap verification ({reason}).");
 
             await module.CleanAsync(new EngineOptions { DryRun = false }, new Progress<CleanProgressReport>(), CancellationToken.None);
             Assert(File.Exists(victimFile), "Delete must not follow a junction swapped in after the scan.");
@@ -389,10 +398,13 @@ public class Program
             byte[] psidOwner, IntPtr psidGroup, IntPtr pDacl, IntPtr pSacl);
     }
 
-    private static void DeleteTestTree(string baseDir, string junction)
+    private static void DeleteTestTree(string baseDir, string? junction = null)
     {
         // Remove the junction itself first so cleanup can never touch its target.
-        try { if (Directory.Exists(junction)) Directory.Delete(junction, false); } catch { }
+        if (!string.IsNullOrEmpty(junction))
+        {
+            try { if (Directory.Exists(junction)) Directory.Delete(junction, false); } catch { }
+        }
         try
         {
             foreach (var file in Directory.EnumerateFiles(baseDir, "*", SearchOption.AllDirectories))
@@ -454,7 +466,9 @@ public class Program
         {
             string testFile = Path.Combine(testDir, "test_target.tmp");
             await File.WriteAllTextAsync(testFile, "Target to dry run");
-            File.SetLastWriteTimeUtc(testFile, DateTime.UtcNow.AddDays(-3));
+            DateTime oldDry = DateTime.UtcNow.AddDays(-3);
+            File.SetCreationTimeUtc(testFile, oldDry);
+            File.SetLastWriteTimeUtc(testFile, oldDry);
 
             var module = new TestFolderCleanerModule(testDir);
             var options = new EngineOptions
@@ -521,15 +535,22 @@ public class Program
 
     private static async Task TestLeftoverSafetyGuardrails()
     {
-        var appService = new AppManagerService();
+        string tempRoot = Path.Combine(Path.GetTempPath(), "PilgrimTest_Leftovers_" + Guid.NewGuid().ToString("N"));
+        string fakeLocal = Path.Combine(tempRoot, "Local");
+        string fakeRoaming = Path.Combine(tempRoot, "Roaming");
+        string fakeProgramData = Path.Combine(tempRoot, "ProgramData");
+        Directory.CreateDirectory(fakeLocal);
+        Directory.CreateDirectory(fakeRoaming);
+        Directory.CreateDirectory(fakeProgramData);
+
+        var appService = new AppManagerService(fakeLocal, fakeRoaming, fakeProgramData);
         var dummyApp = new AppItemModel
         {
             DisplayName = "TestDummySoftware_12345",
             Publisher = "PilgrimTests",
-            InstallLocation = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TestDummySoftware_12345")
+            InstallLocation = Path.Combine(fakeLocal, "TestDummySoftware_12345")
         };
 
-        // Create temporary dummy leftover folder
         string testPath = dummyApp.InstallLocation;
         try
         {
@@ -538,8 +559,8 @@ public class Program
 
             var leftovers = await appService.ScanLeftoversAsync(dummyApp);
             Assert(leftovers.Count > 0, "ScanLeftoversAsync should detect the dummy leftover folder.");
-            Assert(leftovers.All(l => l.FolderPath.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), StringComparison.OrdinalIgnoreCase)),
-                "Leftover folder must reside strictly within user AppData hierarchy.");
+            Assert(leftovers.All(l => l.FolderPath.StartsWith(fakeLocal, StringComparison.OrdinalIgnoreCase)),
+                "Leftover folder must reside strictly within isolated test AppData hierarchy.");
 
             // Purge leftover safely
             bool deleted = await appService.DeleteLeftoversAsync(leftovers);
@@ -548,37 +569,31 @@ public class Program
         }
         finally
         {
-            if (Directory.Exists(testPath))
-            {
-                try { Directory.Delete(testPath, true); } catch { }
-            }
+            DeleteTestTree(tempRoot);
         }
     }
 
     private static async Task TestLeftoverSpoofingGuardrails()
     {
-        var appService = new AppManagerService();
-        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        string tempRoot = Path.Combine(Path.GetTempPath(), "PilgrimTest_Spoof_" + Guid.NewGuid().ToString("N"));
+        string fakeLocal = Path.Combine(tempRoot, "Local");
+        string fakeRoaming = Path.Combine(tempRoot, "Roaming");
+        string fakeProgramData = Path.Combine(tempRoot, "ProgramData");
+        Directory.CreateDirectory(fakeLocal);
+        Directory.CreateDirectory(fakeRoaming);
+        Directory.CreateDirectory(fakeProgramData);
+
+        var appService = new AppManagerService(fakeLocal, fakeRoaming, fakeProgramData);
         string id = Guid.NewGuid().ToString("N")[..8];
 
         string liveName = "PilgrimTest_Live_" + id;
-        string liveDir = Path.Combine(localAppData, liveName);
-        string sharedDir = Path.Combine(programData, "PilgrimTest_Shared_" + id);
+        string liveDir = Path.Combine(fakeLocal, liveName);
+        string sharedDir = Path.Combine(fakeProgramData, "PilgrimTest_Shared_" + id);
 
-        bool createdShared = false;
         try
         {
             Directory.CreateDirectory(liveDir);
-            try
-            {
-                Directory.CreateDirectory(sharedDir);
-                createdShared = true;
-            }
-            catch (Exception)
-            {
-                // In unprivileged or sandboxed test runs, writing to C:\ProgramData root is restricted
-            }
+            Directory.CreateDirectory(sharedDir);
 
             // 1. App is still registered (e.g. the uninstaller was cancelled): nothing may be pre-selected.
             var liveApp = new AppItemModel
@@ -620,8 +635,7 @@ public class Program
         }
         finally
         {
-            try { Directory.Delete(liveDir, true); } catch { }
-            try { if (createdShared && Directory.Exists(sharedDir)) Directory.Delete(sharedDir, true); } catch { }
+            DeleteTestTree(tempRoot);
         }
     }
 
@@ -668,8 +682,8 @@ public class Program
         string cleanupCmdHklm32 = AppManagerService.GetOrphanCleanupCommand(orphanApp);
         Assert(cleanupCmdHklm32.Contains(@"HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\OrphanGameLauncher_is1"),
             "Generated command should target WOW6432Node for 32-bit HKLM entries.");
-        Assert(cleanupCmdHklm32.StartsWith("Remove-Item -Path", StringComparison.OrdinalIgnoreCase),
-            "Generated command must use Remove-Item.");
+        Assert(cleanupCmdHklm32.StartsWith("Remove-Item -LiteralPath '", StringComparison.OrdinalIgnoreCase),
+            "Generated command must use single-quoted Remove-Item -LiteralPath.");
 
         var hkcuApp = new AppItemModel
         {
@@ -1092,6 +1106,35 @@ public class Program
         Assert(!untrusted.IsUpdateAvailable, "Release pointing to a non-GitHub download host must be refused.");
         Assert(string.IsNullOrEmpty(untrusted.InstallerDownloadUrl), "Untrusted installer URL must be cleared.");
 
+        // 3b. GitHub URL on a DIFFERENT repository must be refused (repo-scoped pinning).
+        Assert(!UpdateService.IsTrustedGitHubUrl("https://github.com/evil/other-repo/releases/download/v1.3.0/PilgrimCleanerSetup.exe"),
+            "GitHub URL outside Inectha/Pilgrim-Cleaner must be refused.");
+        Assert(!UpdateService.IsTrustedGitHubUrl("https://api.github.com/repos/evil/other-repo/releases/latest"),
+            "GitHub API URL outside Inectha/Pilgrim-Cleaner must be refused.");
+        Assert(!UpdateService.IsTrustedGitHubUrl("https://objects.githubusercontent.com/some/asset"),
+            "CDN host must not be accepted directly as a primary trusted release URL.");
+        Assert(UpdateService.IsTrustedGitHubDownloadRedirectUrl("https://objects.githubusercontent.com/some/asset"),
+            "HTTPS objects.githubusercontent.com should be permitted as a validated redirect target.");
+        Assert(UpdateService.IsTrustedGitHubDownloadRedirectUrl("https://release-assets.githubusercontent.com/some/asset"),
+            "HTTPS release-assets.githubusercontent.com should be permitted as a validated redirect target.");
+        Assert(!UpdateService.IsTrustedGitHubDownloadRedirectUrl("https://evil.example.com/asset"),
+            "Untrusted redirect host must be refused.");
+
+        // 3c. Cross-check API digest against SHA256SUMS.txt
+        string otherHash = "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF";
+        bool threwOnDigestMismatch = false;
+        try
+        {
+            UpdateService.ResolveAndCrossCheckExpectedHash(validHash, otherHash);
+        }
+        catch (InvalidDataException)
+        {
+            threwOnDigestMismatch = true;
+        }
+        Assert(threwOnDigestMismatch, "Mismatched API digest and SHA256SUMS.txt hash must throw InvalidDataException.");
+        Assert(UpdateService.ResolveAndCrossCheckExpectedHash(validHash, validHash.ToLowerInvariant()) == validHash,
+            "Matching API digest and SHA256SUMS.txt hash must succeed.");
+
         // 4. SHA256SUMS.txt parsing & stream verification
         string sumsText = $"{validHash}  PilgrimCleanerSetup.exe\r\n00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF  PilgrimCleaner-v1.3.0-Windows-x64.zip";
         string? parsedHash = UpdateService.ParseSha256ForAsset(sumsText, "PilgrimCleanerSetup.exe");
@@ -1121,7 +1164,23 @@ public class Program
         }
         Assert(threwOnTamper, "VerifyStreamSha256 must throw InvalidDataException when payload bytes do not match SHA-256.");
 
-        // 5. ViewModel integration with mock IUpdateService
+        // 5. LaunchInstallerAndRequestRestart must fail-closed for unregistered installer paths
+        string fakeExe = Path.Combine(Path.GetTempPath(), "PilgrimTest_Unverified_" + Guid.NewGuid().ToString("N") + ".exe");
+        await File.WriteAllTextAsync(fakeExe, "not a verified installer");
+        try
+        {
+            var realUpdater = new UpdateService();
+            bool launched = realUpdater.LaunchInstallerAndRequestRestart(fakeExe, out string? launchError);
+            Assert(!launched, "LaunchInstallerAndRequestRestart must fail closed for an unregistered installer path.");
+            Assert(launchError != null && launchError.Contains("no verified SHA-256 hash", StringComparison.OrdinalIgnoreCase),
+                $"Expected fail-closed hash error, got: {launchError}");
+        }
+        finally
+        {
+            try { File.Delete(fakeExe); } catch { }
+        }
+
+        // 6. ViewModel integration with mock IUpdateService
         var fakeUpdateService = new FakeUpdateService(newer);
         var vm = new MainViewModel(new EngineService(), fakeUpdateService);
         await vm.CheckForUpdatesCommand.ExecuteAsync(null);
@@ -1137,6 +1196,9 @@ public class Program
 
         Assert(!script.Contains("pwned_update"), "Hostile staging directory path must never appear as raw PowerShell code.");
         Assert(!script.Contains("calc.exe"), "Hostile executable path must never appear as raw PowerShell code.");
+        Assert(script.Contains("ReparsePoint", StringComparison.Ordinal), "Update relaunch script must guard against reparse points before cleanup.");
+        Assert(!script.Contains("Remove-Item -LiteralPath $stagingDir -Recurse", StringComparison.OrdinalIgnoreCase),
+            "Update relaunch script must not recursively delete staging directory.");
 
         string scriptFile = Path.Combine(Path.GetTempPath(), "PilgrimTest_UpdateScript_" + Guid.NewGuid().ToString("N") + ".ps1");
         File.WriteAllText(scriptFile, script);
@@ -1210,76 +1272,445 @@ public class Program
         }
     }
 
-    public static void GenerateBrandAssets()
+    private static void AssertPowerShellScriptParses(string script, string label)
     {
-        var thread = new Thread(() =>
+        string scriptFile = Path.Combine(Path.GetTempPath(), "PilgrimTest_Script_" + Guid.NewGuid().ToString("N") + ".ps1");
+        File.WriteAllText(scriptFile, script);
+        try
         {
-            string assetsDir = Path.GetFullPath("Assets");
-            Directory.CreateDirectory(assetsDir);
-
-            Console.WriteLine("[ASSETS] Rendering mathematical vector PilgrimLogoControl (512x512)...");
-            var renderedBitmap = Controls.PilgrimLogoControl.CreateRenderedBitmap(512, 512, showSquircle: true, glowOpacity: 0.85);
-
-            // 1. Save high-res PNG (Assets/PilgrimIconP.png)
-            string pngPath = Path.Combine(assetsDir, "PilgrimIconP.png");
-            var pngEncoder = new PngBitmapEncoder();
-            pngEncoder.Frames.Add(BitmapFrame.Create(renderedBitmap));
-            using (var fs = File.Create(pngPath))
+            var psi = new ProcessStartInfo(SystemTools.PowerShell,
+                $"-NoProfile -NonInteractive -Command \"$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('{scriptFile}',[ref]$null,[ref]$e); exit $e.Count\"")
             {
-                pngEncoder.Save(fs);
-            }
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            using var process = Process.Start(psi)!;
+            process.WaitForExit(30000);
+            Assert(process.ExitCode == 0, $"{label} has {process.ExitCode} PowerShell syntax error(s).");
+        }
+        finally
+        {
+            try { File.Delete(scriptFile); } catch { }
+        }
+    }
 
-            // 2. Save DesktopIcon.png
-            string desktopPath = Path.Combine(assetsDir, "DesktopIcon.png");
-            File.Copy(pngPath, desktopPath, true);
+    private static async Task TestAgeBufferCreationTimeProtection()
+    {
+        string testDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_CtimeBuffer_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(testDir);
+        try
+        {
+            string backdatedFile = Path.Combine(testDir, "extracted_fresh.tmp");
+            await File.WriteAllTextAsync(backdatedFile, "freshly extracted with old mtime");
+            File.SetLastWriteTimeUtc(backdatedFile, DateTime.UtcNow.AddDays(-5));
+            File.SetCreationTimeUtc(backdatedFile, DateTime.UtcNow);
 
-            // 3. Generate multi-resolution ICO (Assets/app.ico)
-            int[] sizes = [256, 128, 64, 48, 32, 16];
-            var pngBytesList = new List<byte[]>();
+            var module = new TestFolderCleanerModule(testDir);
+            var scan = await module.ScanAsync(new EngineOptions { AgeSafetyBuffer = TimeSpan.FromHours(24) }, new Progress<ScanProgressReport>(), CancellationToken.None);
+            Assert(scan.Items.Count == 0, "A newly created file with backdated LastWriteTimeUtc must be protected by the 24h buffer.");
+            Assert(scan.SkippedCount == 1, $"Expected 1 skipped file, got {scan.SkippedCount}.");
+        }
+        finally
+        {
+            DeleteTestTree(testDir);
+        }
+    }
 
-            foreach (int s in sizes)
+    private static Task TestEmptyDirAndRecycleBinGuardrails()
+    {
+        string baseDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_SafeOps_" + Guid.NewGuid().ToString("N"));
+        string victimDir = Path.Combine(baseDir, "victim");
+        string realDir = Path.Combine(baseDir, "real_empty");
+        string junctionDir = Path.Combine(baseDir, "junction_dir");
+        Directory.CreateDirectory(victimDir);
+        Directory.CreateDirectory(realDir);
+
+        try
+        {
+            string victimFile = Path.Combine(victimDir, "keep.txt");
+            File.WriteAllText(victimFile, "do not recycle or delete");
+            Assert(TryCreateJunction(junctionDir, victimDir, out string reason), $"mklink /J failed: {reason}");
+
+            // DeleteEmptyDirectoryIfAt must refuse a junction even if it points to victimDir.
+            var (juncOk, _) = SafeFileOps.DeleteEmptyDirectoryIfAt(junctionDir, victimDir);
+            Assert(!juncOk, "DeleteEmptyDirectoryIfAt must refuse a junction.");
+            Assert(Directory.Exists(victimDir), "Victim directory must survive junction delete attempt.");
+
+            // DeleteEmptyDirectoryIfAt must refuse a wrong expected final path.
+            var (mismatchOk, _) = SafeFileOps.DeleteEmptyDirectoryIfAt(realDir, victimDir);
+            Assert(!mismatchOk, "DeleteEmptyDirectoryIfAt must refuse mismatched final path.");
+            Assert(Directory.Exists(realDir), "Real dir must survive mismatched expected path.");
+
+            // SendToRecycleBin must refuse UNC paths and junctions.
+            Assert(!NativeMethods.SendToRecycleBin(@"\\server\share\file.txt"), "SendToRecycleBin must refuse UNC paths.");
+            Assert(!NativeMethods.SendToRecycleBin(junctionDir), "SendToRecycleBin must refuse a junction directory.");
+            Assert(!NativeMethods.SendToRecycleBin(Path.Combine(junctionDir, "keep.txt")), "SendToRecycleBin must refuse a file inside a junction.");
+            Assert(File.Exists(victimFile), "Victim file behind junction must remain untouched.");
+        }
+        finally
+        {
+            DeleteTestTree(baseDir, junctionDir);
+        }
+        return Task.CompletedTask;
+    }
+
+    private static Task TestPrivacyJunctionRefused()
+    {
+        string baseDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_PrivacyJunc_" + Guid.NewGuid().ToString("N"));
+        string scanRoot = Path.Combine(baseDir, "recent");
+        string victimDir = Path.Combine(baseDir, "victim");
+        string junctionSub = Path.Combine(scanRoot, "linked");
+        Directory.CreateDirectory(scanRoot);
+        Directory.CreateDirectory(victimDir);
+
+        try
+        {
+            string victimFile = Path.Combine(victimDir, "secret.txt");
+            File.WriteAllText(victimFile, "sensitive user data");
+            Assert(TryCreateJunction(junctionSub, victimDir, out string reason), $"mklink /J failed: {reason}");
+
+            var (count, _, _) = PrivacyService.AuditFolder(scanRoot, recursive: true);
+            Assert(count == 0, $"PrivacyService.AuditFolder must skip junction contents, got {count} files.");
+
+            int purged = PrivacyService.PurgeFolder(scanRoot, recursive: true);
+            Assert(purged == 0, $"PrivacyService.PurgeFolder must skip junction contents, purged {purged} files.");
+            Assert(File.Exists(victimFile), "Victim file behind junction must never be purged by PrivacyService.");
+        }
+        finally
+        {
+            DeleteTestTree(baseDir, junctionSub);
+        }
+        return Task.CompletedTask;
+    }
+
+    private static async Task TestAppManagerRing1Security()
+    {
+        // 1. DeleteLeftoversAsync refuses junction inside leftover folder
+        string baseDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_AppJunc_" + Guid.NewGuid().ToString("N"));
+        string fakeLocal = Path.Combine(baseDir, "Local");
+        string fakeRoaming = Path.Combine(baseDir, "Roaming");
+        string fakeProgramData = Path.Combine(baseDir, "ProgramData");
+        string leftoverDir = Path.Combine(fakeLocal, "OldApp");
+        string victimDir = Path.Combine(baseDir, "victim");
+        string junctionSub = Path.Combine(leftoverDir, "data_link");
+        Directory.CreateDirectory(leftoverDir);
+        Directory.CreateDirectory(fakeRoaming);
+        Directory.CreateDirectory(fakeProgramData);
+        Directory.CreateDirectory(victimDir);
+
+        try
+        {
+            string victimFile = Path.Combine(victimDir, "keep_me.dat");
+            File.WriteAllText(victimFile, "outside leftover");
+            Assert(TryCreateJunction(junctionSub, victimDir, out string reason), $"mklink /J failed: {reason}");
+
+            var svc = new AppManagerService(fakeLocal, fakeRoaming, fakeProgramData);
+            var target = new LeftoverFolderModel { FolderPath = leftoverDir, IsSelected = true };
+            bool ok = await svc.DeleteLeftoversAsync([target]);
+            Assert(!ok, "DeleteLeftoversAsync must report failure when encountering a junction inside leftover directory.");
+            Assert(File.Exists(victimFile), "Victim file behind nested leftover junction must remain untouched.");
+        }
+        finally
+        {
+            DeleteTestTree(baseDir, junctionSub);
+        }
+
+        // 2. BuildRemoveAppxScript injection safety
+        string hostilePkg = "Pkg ' \" ; $(calc.exe)";
+        string appxScript = AppManagerService.BuildRemoveAppxScript(hostilePkg);
+        Assert(!appxScript.Contains("calc.exe"), "Hostile AppX package name must never appear raw in PowerShell script.");
+        AssertPowerShellScriptParses(appxScript, "Remove-AppxPackage script");
+
+        // 3. GetOrphanCleanupCommand neutralizes PowerShell 5.1 typographic single-quote injection & control chars
+        var hostileOrphan = new AppItemModel
+        {
+            RegistryHive = Microsoft.Win32.RegistryHive.CurrentUser,
+            RegistryKeyPath = @"SOFTWARE\Evil\App’ ; $(calc.exe) ; ‘"
+        };
+        string orphanCmd = AppManagerService.GetOrphanCleanupCommand(hostileOrphan);
+        Assert(orphanCmd.Contains("\u2019\u2019", StringComparison.Ordinal) && orphanCmd.Contains("\u2018\u2018", StringComparison.Ordinal),
+            "GetOrphanCleanupCommand must double typographic single quotes for PowerShell 5.1 safety.");
+        AssertPowerShellSingleCommandStatement(orphanCmd, "Orphan cleanup command");
+
+        var ctrlOrphan = new AppItemModel
+        {
+            RegistryHive = Microsoft.Win32.RegistryHive.CurrentUser,
+            RegistryKeyPath = "SOFTWARE\\Evil\\Line1\nRemove-Item C:\\"
+        };
+        Assert(AppManagerService.GetOrphanCleanupCommand(ctrlOrphan) == string.Empty,
+            "GetOrphanCleanupCommand must refuse registry paths containing control characters.");
+    }
+
+    private static void AssertPowerShellSingleCommandStatement(string command, string label)
+    {
+        string scriptFile = Path.Combine(Path.GetTempPath(), "PilgrimTest_SingleCmd_" + Guid.NewGuid().ToString("N") + ".ps1");
+        File.WriteAllText(scriptFile, command, System.Text.Encoding.UTF8);
+        try
+        {
+            var psi = new ProcessStartInfo(SystemTools.PowerShell,
+                $"-NoProfile -NonInteractive -Command \"$e=$null; $ast=[System.Management.Automation.Language.Parser]::ParseFile('{scriptFile}',[ref]$null,[ref]$e); if ($e.Count -ne 0) {{ exit 1 }}; $cmds=$ast.FindAll({{param($n) $n -is [System.Management.Automation.Language.CommandAst]}},$true); if ($cmds.Count -ne 1) {{ exit 2 }}; exit 0\"")
             {
-                double scale = (double)s / renderedBitmap.PixelWidth;
-                var resized = new TransformedBitmap(renderedBitmap, new ScaleTransform(scale, scale));
-                var enc = new PngBitmapEncoder();
-                enc.Frames.Add(BitmapFrame.Create(resized));
-                using var ms = new MemoryStream();
-                enc.Save(ms);
-                pngBytesList.Add(ms.ToArray());
-            }
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            using var process = Process.Start(psi)!;
+            process.WaitForExit(30000);
+            Assert(process.ExitCode == 0, $"{label} failed single-command AST check (exit {process.ExitCode}): {command}");
+        }
+        finally
+        {
+            try { File.Delete(scriptFile); } catch { }
+        }
+    }
 
-            using var icoFs = File.Create(Path.Combine(assetsDir, "app.ico"));
-            using var bw = new BinaryWriter(icoFs);
+    private static Task TestDismAndSchedulerSecurity()
+    {
+        string dismScript = DismComponentCleanerModule.BuildElevatedDismScript();
+        Assert(!dismScript.Contains("Start-Process dism.exe", StringComparison.OrdinalIgnoreCase),
+            "DISM script must not reference bare dism.exe.");
+        Assert(dismScript.Contains("if (-not $p)", StringComparison.Ordinal),
+            "DISM script must handle declined UAC ($p is $null) with non-zero exit.");
+        AssertPowerShellScriptParses(dismScript, "DISM elevated script");
 
-            bw.Write((short)0); // reserved
-            bw.Write((short)1); // icon type
-            bw.Write((short)sizes.Length);
+        string hostileTask = "Task ' \" ; $(calc.exe)";
+        string schedScript = SchedulerService.BuildUnregisterTaskScript(hostileTask);
+        Assert(!schedScript.Contains("calc.exe"), "Hostile task name must never appear raw in unregister script.");
+        AssertPowerShellScriptParses(schedScript, "Scheduler unregister script");
 
-            int offset = 6 + (16 * sizes.Length);
-            for (int i = 0; i < sizes.Length; i++)
+        var scheduler = new SchedulerService();
+        Assert(!scheduler.IsTaskScheduled("foo\" & calc"), "IsTaskScheduled must reject invalid task names.");
+        Assert(!SchedulerService.IsValidTime("25:99"), "IsValidTime must reject invalid times.");
+        Assert(SchedulerService.IsValidTime("03:30"), "IsValidTime must accept valid HH:mm times.");
+        return Task.CompletedTask;
+    }
+
+    private static async Task TestEngineExcludePathSubtractsBytes()
+    {
+        string testDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_ExcludePath_" + Guid.NewGuid().ToString("N"));
+        string keepSub = Path.Combine(testDir, "keep_me");
+        string dropSub = Path.Combine(testDir, "clean_me");
+        Directory.CreateDirectory(keepSub);
+        Directory.CreateDirectory(dropSub);
+
+        try
+        {
+            DateTime old = DateTime.UtcNow.AddDays(-5);
+            string keepFile = Path.Combine(keepSub, "a.tmp");
+            string dropFile = Path.Combine(dropSub, "b.tmp");
+            await File.WriteAllBytesAsync(keepFile, new byte[1024]);
+            await File.WriteAllBytesAsync(dropFile, new byte[2048]);
+            File.SetCreationTimeUtc(keepFile, old);
+            File.SetLastWriteTimeUtc(keepFile, old);
+            File.SetCreationTimeUtc(dropFile, old);
+            File.SetLastWriteTimeUtc(dropFile, old);
+
+            var engine = new EngineService([new TestFolderCleanerModule(testDir)]);
+            var options = new EngineOptions
             {
-                int sz = sizes[i];
-                bw.Write((byte)(sz >= 256 ? 0 : sz));
-                bw.Write((byte)(sz >= 256 ? 0 : sz));
-                bw.Write((byte)0); // color count
-                bw.Write((byte)0); // reserved
-                bw.Write((short)1); // color planes
-                bw.Write((short)32); // bit count
-                bw.Write((int)pngBytesList[i].Length);
-                bw.Write((int)offset);
-                offset += pngBytesList[i].Length;
-            }
+                AgeSafetyBuffer = TimeSpan.FromHours(24),
+                ExcludedPaths = ["keep_me"]
+            };
+            var results = await engine.ScanAllAsync(options, new Progress<ScanProgressReport>(), CancellationToken.None);
+            Assert(results.Count == 1, $"Expected 1 module result, got {results.Count}.");
+            Assert(results[0].TotalBytes == 2048, $"Expected TotalBytes 2048 after --exclude-path, got {results[0].TotalBytes}.");
+            Assert(results[0].SkippedBytes >= 1024, $"Expected excluded bytes accounted in SkippedBytes, got {results[0].SkippedBytes}.");
+        }
+        finally
+        {
+            DeleteTestTree(testDir);
+        }
+    }
 
-            for (int i = 0; i < sizes.Length; i++)
+    private static async Task TestCliRing1Contracts()
+    {
+        // 1. InvariantCulture float parsing under EU locale (nl-NL)
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("nl-NL");
+            bool parsedOk = LuminaCleaner.Cli.Program.TryParseArguments(
+                ["audit", "--min-age", "2.5", "--server-log-days", "1.5", "--fail-threshold-gb", "0.5", "--min-size-mb", "12.5"],
+                out var opts,
+                out string? err);
+            Assert(parsedOk && err == null, $"CLI parse failed under nl-NL: {err}");
+            Assert(Math.Abs(opts.MinAgeHours - 2.5) < 0.001, $"Expected MinAgeHours 2.5, got {opts.MinAgeHours}.");
+            Assert(Math.Abs(opts.ServerLogDays - 1.5) < 0.001, $"Expected ServerLogDays 1.5, got {opts.ServerLogDays}.");
+            Assert(opts.FailThresholdGb.HasValue && Math.Abs(opts.FailThresholdGb.Value - 0.5) < 0.001,
+                $"Expected FailThresholdGb 0.5, got {opts.FailThresholdGb}.");
+            Assert(Math.Abs(opts.MinSizeMb - 12.5) < 0.001, $"Expected MinSizeMb 12.5, got {opts.MinSizeMb}.");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+
+        // 2. Reject NaN / Infinity numeric flags
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["audit", "--min-age", "NaN"], out _, out _),
+            "CLI must reject --min-age NaN.");
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["audit", "--server-log-days", "Infinity"], out _, out _),
+            "CLI must reject --server-log-days Infinity.");
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["audit", "--fail-threshold-gb", "NaN"], out _, out _),
+            "CLI must reject --fail-threshold-gb NaN.");
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["spacelens", "--min-size-mb", "Infinity"], out _, out _),
+            "CLI must reject --min-size-mb Infinity.");
+
+        // 3. --exclude validates module IDs
+        Assert(LuminaCleaner.Cli.Program.TryParseArguments(["audit", "--exclude", "nonexistent_mod"], out var exclOpts, out _),
+            "TryParseArguments should accept --exclude syntax.");
+        bool configured = LuminaCleaner.Cli.Program.ConfigureModules(new EngineService(), exclOpts, new EngineOptions(), out string? modErr);
+        Assert(!configured && modErr != null && modErr.Contains("nonexistent_mod"),
+            "ConfigureModules must fail on unknown --exclude module ID.");
+
+        // 3. Spawn pilgrim.exe for end-to-end JSON & dry-run contract verification
+        string cliExe = Path.Combine(AppContext.BaseDirectory, "pilgrim.exe");
+        Assert(File.Exists(cliExe), $"Expected pilgrim.exe next to test runner at {cliExe}.");
+
+        // 3a. clean --json without --force must exit 4 and emit JSON error
+        var (cleanExit, cleanOut, _) = await RunProcessCaptureAsync(cliExe, "clean --json");
+        Assert(cleanExit == 4 || cleanExit == 0, $"Expected exit 4 (or 0 if already clean) for 'clean --json', got {cleanExit}.");
+        using (var doc = JsonDocument.Parse(cleanOut))
+        {
+            if (cleanExit == 4)
             {
-                bw.Write(pngBytesList[i]);
+                Assert(doc.RootElement.GetProperty("status").GetString() == "error", "clean --json abort must emit status=error.");
+                Assert(doc.RootElement.GetProperty("exitCode").GetInt32() == 4, "clean --json abort must emit exitCode=4.");
             }
+            else
+            {
+                Assert(doc.RootElement.TryGetProperty("modules", out _), "0-byte clean --json must emit full schema including modules.");
+            }
+        }
 
-            Console.WriteLine("[ASSETS] Successfully generated ultra-crisp modern logo assets in Assets/ !");
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
+        // 3b. duplicates --recycle --dry-run --keep newest --json
+        string dupDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_CliDup_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dupDir);
+        try
+        {
+            string older = Path.Combine(dupDir, "older.bin");
+            string newer = Path.Combine(dupDir, "newer.bin");
+            byte[] data = new byte[2048];
+            for (int b = 0; b < data.Length; b++) data[b] = (byte)(b % 251);
+            await File.WriteAllBytesAsync(older, data);
+            await File.WriteAllBytesAsync(newer, data);
+            File.SetLastWriteTimeUtc(older, DateTime.UtcNow.AddDays(-10));
+            File.SetLastWriteTimeUtc(newer, DateTime.UtcNow.AddDays(-1));
+
+            var (dupExit, dupOut, dupErr) = await RunProcessCaptureAsync(cliExe, $"duplicates --path \"{dupDir}\" --recycle --dry-run --keep newest --json");
+            Assert(dupExit == 0, $"duplicates dry-run failed (exit {dupExit}): {dupErr}");
+            Assert(File.Exists(older) && File.Exists(newer), "duplicates --dry-run must never delete or recycle files.");
+
+            using var doc = JsonDocument.Parse(dupOut);
+            var root = doc.RootElement;
+            Assert(root.GetProperty("dryRun").GetBoolean(), "Expected dryRun=true in duplicates JSON.");
+            Assert(!root.GetProperty("recycled").GetBoolean(), "Expected recycled=false in dry-run JSON.");
+            Assert(root.GetProperty("recycledFiles").GetInt32() == 0, "Expected recycledFiles=0 in dry-run JSON.");
+            Assert(root.GetProperty("plannedRecycleFiles").GetInt32() == 1, "Expected plannedRecycleFiles=1 in dry-run JSON.");
+
+            var copies = root.GetProperty("groups")[0].GetProperty("copies").EnumerateArray().ToList();
+            var newestCopy = copies.Single(c => c.GetProperty("fullPath").GetString()!.EndsWith("newer.bin", StringComparison.OrdinalIgnoreCase));
+            var olderCopy = copies.Single(c => c.GetProperty("fullPath").GetString()!.EndsWith("older.bin", StringComparison.OrdinalIgnoreCase));
+            Assert(newestCopy.GetProperty("isOriginal").GetBoolean(), "With --keep newest, newer.bin must have isOriginal=true.");
+            Assert(!olderCopy.GetProperty("isOriginal").GetBoolean(), "With --keep newest, older.bin must have isOriginal=false.");
+        }
+        finally
+        {
+            DeleteTestTree(dupDir);
+        }
+    }
+
+    private static async Task<(int ExitCode, string StdOut, string StdErr)> RunProcessCaptureAsync(string exePath, string arguments)
+    {
+        var psi = new ProcessStartInfo(exePath, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using var proc = Process.Start(psi)!;
+        Task<string> outTask = proc.StandardOutput.ReadToEndAsync();
+        Task<string> errTask = proc.StandardError.ReadToEndAsync();
+        await proc.WaitForExitAsync();
+        return (proc.ExitCode, await outTask, await errTask);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "PilgrimCleaner.csproj")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("Could not locate repository root (PilgrimCleaner.csproj).");
+    }
+
+    private static Task TestStaticSafetyGuardrails()
+    {
+        string repoRoot = FindRepoRoot();
+        string[] dirs = [Path.Combine(repoRoot, "Modules"), Path.Combine(repoRoot, "Services")];
+        (string Label, Regex Pattern)[] forbidden =
+        [
+            ("File.Delete(", new Regex(@"\bFile\.Delete\s*\(", RegexOptions.Compiled)),
+            ("Directory.Delete(", new Regex(@"\bDirectory\.Delete\s*\(", RegexOptions.Compiled)),
+            ("SearchOption.AllDirectories", new Regex(@"SearchOption\.AllDirectories", RegexOptions.Compiled)),
+            ("FileShare.None", new Regex(@"FileShare\.None", RegexOptions.Compiled)),
+            ("bare \"powershell.exe\"", new Regex(@"""powershell\.exe", RegexOptions.IgnoreCase | RegexOptions.Compiled)),
+            ("bare \"dism.exe\"", new Regex(@"""dism\.exe", RegexOptions.IgnoreCase | RegexOptions.Compiled))
+        ];
+
+        var violations = new List<string>();
+        foreach (string dir in dirs)
+        {
+            foreach (string file in Directory.EnumerateFiles(dir, "*.cs", SearchOption.TopDirectoryOnly))
+            {
+                string raw = File.ReadAllText(file);
+                // Strip line and block comments so explanatory comments do not trigger false positives.
+                string codeOnly = Regex.Replace(raw, @"//[^\r\n]*|/\*[\s\S]*?\*/", string.Empty);
+                foreach (var (label, regex) in forbidden)
+                {
+                    if (regex.IsMatch(codeOnly))
+                    {
+                        violations.Add($"{Path.GetRelativePath(repoRoot, file)} contains forbidden pattern '{label}'");
+                    }
+                }
+            }
+        }
+
+        Assert(violations.Count == 0, "Static safety guardrail violations:\n" + string.Join("\n", violations));
+        return Task.CompletedTask;
+    }
+
+    private static Task TestDocumentationConsistency()
+    {
+        string repoRoot = FindRepoRoot();
+        string mainWindowXaml = File.ReadAllText(Path.Combine(repoRoot, "MainWindow.xaml"));
+        var validTargets = Regex.Matches(mainWindowXaml, @"(?:CommandParameter|Tag)=""([A-Za-z]+)""")
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var help = new HelpService();
+        foreach (var article in help.GetAllArticles())
+        {
+            if (!string.IsNullOrWhiteSpace(article.NavigationTargetView))
+            {
+                Assert(validTargets.Contains(article.NavigationTargetView),
+                    $"HelpService article '{article.Id}' references unknown NavigationTargetView '{article.NavigationTargetView}'.");
+            }
+        }
+
+        string manualSource = File.ReadAllText(Path.Combine(repoRoot, "cli", "TerminalManual.cs"));
+        foreach (string required in new[] { "audit", "clean", "status", "modules", "duplicates", "spacelens", "startup", "drivers", "--detailed-exit-code", "--min-size-mb", "--check-whql" })
+        {
+            Assert(manualSource.Contains(required, StringComparison.OrdinalIgnoreCase),
+                $"TerminalManual.cs is missing required documentation entry '{required}'.");
+        }
+        return Task.CompletedTask;
     }
 
     private class TestFolderCleanerModule : CleanerModuleBase
@@ -1310,7 +1741,7 @@ public class Program
             DateTime now = DateTime.UtcNow;
             foreach (var fi in SafeEnumerateFiles(_path))
             {
-                if (now - fi.LastWriteTimeUtc < options.AgeSafetyBuffer)
+                if (now - GetNewestTimestampUtc(fi) < options.AgeSafetyBuffer)
                 {
                     skipped++;
                     continue;

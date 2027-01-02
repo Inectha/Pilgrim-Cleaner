@@ -252,27 +252,9 @@ public class StartupService : IStartupService
                 var fi = new FileInfo(file);
                 string rawFileName = fi.Name;
 
-                // Self-heal and ignore any desktop.ini variants
+                // Ignore desktop.ini variants during read-only enumeration (never mutate disk here).
                 if (rawFileName.StartsWith("desktop.ini", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (rawFileName.Equals("desktop.ini.disabled", StringComparison.OrdinalIgnoreCase))
-                    {
-                        try
-                        {
-                            fi.Attributes = FileAttributes.Normal;
-                            string targetPath = Path.Combine(folderPath, "desktop.ini");
-                            if (!File.Exists(targetPath))
-                            {
-                                fi.MoveTo(targetPath);
-                                File.SetAttributes(targetPath, FileAttributes.Hidden | FileAttributes.System);
-                            }
-                            else
-                            {
-                                fi.Delete();
-                            }
-                        }
-                        catch { }
-                    }
                     continue;
                 }
 

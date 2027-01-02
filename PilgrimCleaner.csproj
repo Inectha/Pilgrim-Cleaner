@@ -50,6 +50,11 @@
 
   <ItemGroup>
     <Resource Include="Assets\**\*" />
+    <None Include="Assets\PilgrimIconP.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PilgrimCleaner.Tests" />
   </ItemGroup>
 
 </Project>

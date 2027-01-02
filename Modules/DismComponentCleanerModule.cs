@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using LuminaCleaner.Interop;
@@ -153,19 +154,27 @@ public class DismComponentCleanerModule : CleanerModuleBase
 
                 if (!NativeMethods.IsRunningAsAdministrator())
                 {
+                    string script = BuildElevatedDismScript();
                     psi.FileName = SystemTools.PowerShell;
-                    psi.Arguments = "-NoProfile -Command \"Start-Process dism.exe -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart' -Verb RunAs -Wait\"";
+                    psi.Arguments = "-NoProfile -NonInteractive -EncodedCommand " +
+                                    Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
                 }
 
                 using var proc = Process.Start(psi);
                 if (proc != null)
                 {
+                    // Drain redirected streams asynchronously so DISM cannot deadlock on a full pipe buffer.
+                    proc.OutputDataReceived += (_, _) => { };
+                    proc.ErrorDataReceived += (_, _) => { };
+                    proc.BeginOutputReadLine();
+                    proc.BeginErrorReadLine();
+
                     // Allow up to 10 minutes for DISM on Windows Server, checking cancellation token
                     while (!proc.WaitForExit(1000))
                     {
                         if (ct.IsCancellationRequested)
                         {
-                            try { proc.Kill(); } catch { }
+                            try { proc.Kill(); } catch (Exception ex) { Debug.WriteLine($"DISM kill warning: {ex.Message}"); }
                             break;
                         }
                     }
@@ -209,5 +218,19 @@ public class DismComponentCleanerModule : CleanerModuleBase
         }
 
         return new ModuleCleanResult(Id, cleanedBytes, cleanedCount, skippedCount, failedCount, sw.Elapsed);
+    }
+
+    /// <summary>
+    /// Builds an injection-safe PowerShell script that invokes the absolute SystemTools.Dism path elevated.
+    /// </summary>
+    public static string BuildElevatedDismScript()
+    {
+        string dismB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(SystemTools.Dism));
+        return $@"
+$dism = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{dismB64}'))
+$p = Start-Process -FilePath $dism -ArgumentList '/Online','/Cleanup-Image','/StartComponentCleanup','/Quiet','/NoRestart' -Verb RunAs -Wait -PassThru
+if (-not $p) {{ exit 1223 }}
+exit $p.ExitCode
+";
     }
 }
