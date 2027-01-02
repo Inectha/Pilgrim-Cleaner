@@ -35,6 +35,12 @@
     <Compile Remove="winget\**" />
     <EmbeddedResource Remove="winget\**" />
     <None Remove="winget\**" />
+    <Compile Remove="docs\**" />
+    <EmbeddedResource Remove="docs\**" />
+    <None Remove="docs\**" />
+    <Compile Remove=".agents\**" />
+    <EmbeddedResource Remove=".agents\**" />
+    <None Remove=".agents\**" />
   </ItemGroup>
 
   <ItemGroup>

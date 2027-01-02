@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="PilgrimCleaner.csproj" />
+  <Project Path="cli/PilgrimCli.csproj" />
+  <Project Path="Tests/PilgrimCleaner.Tests.csproj" />
+</Solution>

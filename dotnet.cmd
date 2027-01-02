@@ -1,4 +1,12 @@
 @echo off
+if defined DOTNET_ROOT if exist "%DOTNET_ROOT%\dotnet.exe" (
+    "%DOTNET_ROOT%\dotnet.exe" %*
+    exit /b %ERRORLEVEL%
+)
+for /f "delims=" %%I in ('where dotnet.exe 2^>nul') do (
+    "%%I" %*
+    exit /b %ERRORLEVEL%
+)
 if exist "%ProgramFiles%\dotnet\dotnet.exe" (
     "%ProgramFiles%\dotnet\dotnet.exe" %*
     exit /b %ERRORLEVEL%
