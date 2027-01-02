@@ -39,16 +39,10 @@ internal static class SystemCommands
 
         if (opts.Json)
         {
-            var payload = new
+            var statusData = new
             {
-                schemaVersion = Program.JsonSchemaVersion,
-                command = "status",
-                version = Program.CliVersion,
-                policyEnforced = EnterprisePolicyService.Load().PolicyEnforced,
-                computerName = Environment.MachineName,
                 osDescription = RuntimeInformation.OSDescription,
                 userName = Environment.UserName,
-                isAdministrator = isAdmin,
                 discoveredUserProfiles = targetProfiles.Count,
                 cpu = new
                 {
@@ -78,6 +72,28 @@ internal static class SystemCommands
                     formattedFree = d.FormattedFree,
                     formattedTotal = d.FormattedTotal
                 })
+            };
+
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("status", "ok", 0, statusData);
+                return 0;
+            }
+
+            var payload = new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "status",
+                version = Program.CliVersion,
+                policyEnforced = EnterprisePolicyService.Load().PolicyEnforced,
+                computerName = Environment.MachineName,
+                osDescription = statusData.osDescription,
+                userName = statusData.userName,
+                isAdministrator = isAdmin,
+                discoveredUserProfiles = statusData.discoveredUserProfiles,
+                cpu = statusData.cpu,
+                memory = statusData.memory,
+                drives = statusData.drives
             };
             Console.WriteLine(JsonSerializer.Serialize(payload, CliOutput.JsonOptions));
             return 0;
@@ -110,7 +126,7 @@ internal static class SystemCommands
         var engine = new EngineService();
         if (opts.Json)
         {
-            var payload = engine.Modules.Select(m => new
+            var modulesPayload = engine.Modules.Select(m => new
             {
                 id = m.Id,
                 name = m.Name,
@@ -120,7 +136,12 @@ internal static class SystemCommands
                 description = m.Description,
                 securityNotice = m.SecurityNotice
             });
-            Console.WriteLine(JsonSerializer.Serialize(payload, CliOutput.JsonOptions));
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("modules", "ok", 0, new { modules = modulesPayload });
+                return 0;
+            }
+            Console.WriteLine(JsonSerializer.Serialize(modulesPayload, CliOutput.JsonOptions));
             return 0;
         }
 
@@ -146,11 +167,8 @@ internal static class SystemCommands
 
         if (opts.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(new
+            var startupData = new
             {
-                schemaVersion = Program.JsonSchemaVersion,
-                command = "startup",
-                version = Program.CliVersion,
                 totalItems = items.Count,
                 enabledItems = items.Count(i => i.IsEnabled),
                 items = items.Select(i => new
@@ -162,6 +180,20 @@ internal static class SystemCommands
                     impact = i.StartupImpact,
                     command = i.Command
                 })
+            };
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("startup", "ok", 0, startupData);
+                return 0;
+            }
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "startup",
+                version = Program.CliVersion,
+                totalItems = startupData.totalItems,
+                enabledItems = startupData.enabledItems,
+                items = startupData.items
             }, CliOutput.JsonOptions));
             return 0;
         }
@@ -214,11 +246,8 @@ internal static class SystemCommands
 
         if (opts.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(new
+            var driversData = new
             {
-                schemaVersion = Program.JsonSchemaVersion,
-                command = "drivers",
-                version = Program.CliVersion,
                 totalDrivers = drivers.Count,
                 whqlCertifiedCount = drivers.Count(d => d.IsWhqlCertified),
                 pendingWhqlUpdates = updates.Count,
@@ -239,6 +268,22 @@ internal static class SystemCommands
                     whqlCertified = d.IsWhqlCertified,
                     hasPendingUpdate = d.HasPendingUpdate
                 })
+            };
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("drivers", "ok", 0, driversData);
+                return 0;
+            }
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "drivers",
+                version = Program.CliVersion,
+                totalDrivers = driversData.totalDrivers,
+                whqlCertifiedCount = driversData.whqlCertifiedCount,
+                pendingWhqlUpdates = driversData.pendingWhqlUpdates,
+                updates = driversData.updates,
+                drivers = driversData.drivers
             }, CliOutput.JsonOptions));
             return 0;
         }
@@ -301,20 +346,20 @@ internal static class SystemCommands
 
         if (opts.Json)
         {
+            int effectiveLimit = opts.Limit ?? apps.Count;
+            var limited = apps.Take(effectiveLimit).ToList();
+            bool truncated = apps.Count > limited.Count;
+
             // Intentionally omits raw UninstallString/QuietUninstallString so inventory output is never passed to elevated execution.
-            Console.WriteLine(JsonSerializer.Serialize(new
+            var appsData = new
             {
-                schemaVersion = Program.JsonSchemaVersion,
-                command = "apps",
-                version = Program.CliVersion,
-                timestampUtc = DateTime.UtcNow,
-                machineName = Environment.MachineName,
-                isElevated = NativeMethods.IsRunningAsAdministrator(),
                 includeStoreApps,
                 totalApps = apps.Count,
+                returnedCount = limited.Count,
+                truncated,
                 totalEstimatedBytes,
                 formattedEstimatedBytes = CleanItemModel.FormatBytes(totalEstimatedBytes),
-                applications = apps.Select(a => new
+                applications = limited.Select(a => new
                 {
                     displayName = a.DisplayName,
                     displayVersion = a.DisplayVersion,
@@ -327,6 +372,29 @@ internal static class SystemCommands
                     isPerUserEntry = a.IsPerUserEntry,
                     installLocation = a.InstallLocation
                 })
+            };
+
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("apps", "ok", 0, appsData);
+                return 0;
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "apps",
+                version = Program.CliVersion,
+                timestampUtc = DateTime.UtcNow,
+                machineName = Environment.MachineName,
+                isElevated = NativeMethods.IsRunningAsAdministrator(),
+                includeStoreApps,
+                totalApps = appsData.totalApps,
+                returnedCount = appsData.returnedCount,
+                truncated = appsData.truncated,
+                totalEstimatedBytes,
+                formattedEstimatedBytes = appsData.formattedEstimatedBytes,
+                applications = appsData.applications
             }, CliOutput.JsonOptions));
             return 0;
         }
@@ -344,6 +412,71 @@ internal static class SystemCommands
         }
         Console.WriteLine("  --------------------------------------------------------------------------------");
         CliOutput.WriteColored($"  Total: {apps.Count:N0} application(s) (~{CleanItemModel.FormatBytes(totalEstimatedBytes)}) | Store Apps: {(includeStoreApps ? "Included" : "Skipped")}\n", ConsoleColor.Green, opts.UseColor);
+        return 0;
+    }
+
+    /// <summary>
+    /// Strictly read-only effective HKLM policy and machine exclusions report for RMM/Intune verification.
+    /// Never reads HKCU or AppData policy sources.
+    /// </summary>
+    internal static int ExecutePolicyShow(CliOptions opts)
+    {
+        var policy = EnterprisePolicyService.Load();
+        string exclPath = ExclusionPolicy.DefaultMachineExclusionsPath;
+        bool exclExists = System.IO.File.Exists(exclPath);
+        var exclRules = exclExists ? ExclusionPolicy.LoadMachineExclusions() : [];
+
+        var data = new
+        {
+            registryKey = $@"HKLM\{EnterprisePolicyService.PolicyRegistryPath}",
+            policyEnforced = policy.PolicyEnforced,
+            disableUpdateCheck = policy.DisableUpdateCheck,
+            enforcedProfile = policy.EnforcedProfile?.ToString(),
+            minAgeHoursFloor = policy.MinAgeHoursFloor,
+            disabledModules = policy.DisabledModules.OrderBy(m => m, StringComparer.OrdinalIgnoreCase).ToList(),
+            policyExcludedPaths = policy.ExcludedPaths.ToList(),
+            machineExclusionsFile = exclPath,
+            machineExclusionsExists = exclExists,
+            machineExclusionsLoadedCount = exclRules.Count
+        };
+
+        if (opts.Json)
+        {
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("policy", "ok", 0, data, policyEnforced: policy.PolicyEnforced);
+                return 0;
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "policy",
+                version = Program.CliVersion,
+                policyEnforced = data.policyEnforced,
+                registryKey = data.registryKey,
+                disableUpdateCheck = data.disableUpdateCheck,
+                enforcedProfile = data.enforcedProfile,
+                minAgeHoursFloor = data.minAgeHoursFloor,
+                disabledModules = data.disabledModules,
+                policyExcludedPaths = data.policyExcludedPaths,
+                machineExclusionsFile = data.machineExclusionsFile,
+                machineExclusionsExists = data.machineExclusionsExists,
+                machineExclusionsLoadedCount = data.machineExclusionsLoadedCount
+            }, CliOutput.JsonOptions));
+            return 0;
+        }
+
+        CliOutput.WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+        CliOutput.WriteColored($"  PILGRIM CLEANER CLI v{Program.CliVersion} — EFFECTIVE ENTERPRISE POLICY (HKLM ONLY)\n", ConsoleColor.Cyan, opts.UseColor);
+        CliOutput.WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+        Console.WriteLine($"  Registry Source    : {data.registryKey}");
+        Console.WriteLine($"  Policy Enforced    : {(data.policyEnforced ? "Yes (Managed)" : "No (Local Defaults)")}");
+        Console.WriteLine($"  Enforced Profile   : {data.enforcedProfile ?? "None"}");
+        Console.WriteLine($"  Min Age Floor (h)  : {(data.minAgeHoursFloor.HasValue ? data.minAgeHoursFloor.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "24 (built-in)")}");
+        Console.WriteLine($"  Disable Updates    : {(data.disableUpdateCheck ? "Yes" : "No")}");
+        Console.WriteLine($"  Disabled Modules   : {(data.disabledModules.Count > 0 ? string.Join(", ", data.disabledModules) : "None")}");
+        Console.WriteLine($"  Machine Exclusions : {exclPath} ({(exclExists ? $"{exclRules.Count} trusted rule(s)" : "not configured")})");
         return 0;
     }
 }

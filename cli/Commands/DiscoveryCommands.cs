@@ -68,7 +68,7 @@ internal static class DiscoveryCommands
             int toRecycle = groups.Sum(g => g.RedundantCopies);
             if (Console.IsInputRedirected || opts.Json)
             {
-                CliOutput.WriteCliError(opts.Json, "Recycling duplicates needs confirmation. Add '--force' (-y) for unattended runs, or '--dry-run' to preview.", 4, opts.UseColor);
+                CliOutput.WriteCliError(opts.Json, "Recycling duplicates needs confirmation. Add '--force' (-y) for unattended runs, or '--dry-run' to preview.", 4, opts.UseColor, opts.SchemaVersion, "duplicates");
                 return 4;
             }
 
@@ -120,11 +120,8 @@ internal static class DiscoveryCommands
 
         if (opts.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(new
+            var dupData = new
             {
-                schemaVersion = Program.JsonSchemaVersion,
-                command = "duplicates",
-                version = Program.CliVersion,
                 scannedPaths = roots,
                 duplicateGroups = groups.Count,
                 totalRedundantFiles = totalRedundant,
@@ -149,6 +146,32 @@ internal static class DiscoveryCommands
                         isOriginal = c.IsOriginal
                     })
                 })
+            };
+
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("duplicates", "ok", 0, dupData);
+                return 0;
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "duplicates",
+                version = Program.CliVersion,
+                scannedPaths = dupData.scannedPaths,
+                duplicateGroups = dupData.duplicateGroups,
+                totalRedundantFiles = dupData.totalRedundantFiles,
+                totalWastedBytes = dupData.totalWastedBytes,
+                formattedWastedBytes = dupData.formattedWastedBytes,
+                dryRun = dupData.dryRun,
+                recycled = dupData.recycled,
+                keepStrategy = dupData.keepStrategy,
+                recycledFiles,
+                recycledBytes,
+                plannedRecycleFiles,
+                plannedRecycleBytes,
+                groups = dupData.groups
             }, CliOutput.JsonOptions));
             return 0;
         }
@@ -220,17 +243,19 @@ internal static class DiscoveryCommands
 
         if (opts.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(new
+            int effectiveLimit = opts.Limit ?? 100;
+            var limited = items.Take(effectiveLimit).ToList();
+            bool truncated = items.Count > limited.Count;
+            var lensData = new
             {
-                schemaVersion = Program.JsonSchemaVersion,
-                command = "spacelens",
-                version = Program.CliVersion,
                 scannedPaths = roots,
                 minSizeMb = opts.MinSizeMb,
                 filesFound = items.Count,
+                returnedCount = limited.Count,
+                truncated,
                 totalBytes,
                 formattedTotalBytes = CleanItemModel.FormatBytes(totalBytes),
-                items = items.Take(100).Select(i => new
+                items = limited.Select(i => new
                 {
                     fileName = i.FileName,
                     fullPath = i.FullPath,
@@ -240,6 +265,27 @@ internal static class DiscoveryCommands
                     ageDays = i.AgeDays,
                     lastModified = i.LastModified
                 })
+            };
+
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write("spacelens", "ok", 0, lensData);
+                return 0;
+            }
+
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                schemaVersion = Program.JsonSchemaVersion,
+                command = "spacelens",
+                version = Program.CliVersion,
+                scannedPaths = lensData.scannedPaths,
+                minSizeMb = lensData.minSizeMb,
+                filesFound = lensData.filesFound,
+                returnedCount = lensData.returnedCount,
+                truncated = lensData.truncated,
+                totalBytes = lensData.totalBytes,
+                formattedTotalBytes = lensData.formattedTotalBytes,
+                items = lensData.items
             }, CliOutput.JsonOptions));
             return 0;
         }

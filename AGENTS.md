@@ -6,9 +6,10 @@ Keep it the **single source** of project rules: change it here, not in tool-spec
 ## What this project is
 
 Pilgrim Cleaner: a Windows disk cleaner, app uninstaller and sysadmin CLI.
-- `PilgrimCleaner.csproj`: WPF GUI (WPF-UI, CommunityToolkit.Mvvm), .NET 10 (`net10.0-windows`)
-- `cli/`: `pilgrim.exe` CLI, references the GUI project
-- `Tests/`: test console app (see Testing)
+- `Core/PilgrimCleaner.Core.csproj`: WPF-free engine, `Interop/`, `Models/`, `Modules/`, `Services/`, `AppInfo.cs`
+- `PilgrimCleaner.csproj`: WPF GUI (WPF-UI, CommunityToolkit.Mvvm), `Views/`, `Themes/`, `Controls/`, `Localization/`, `Resources/` (EN/NL `.resx`), .NET 10 (`net10.0-windows`)
+- `cli/`: WPF-free `pilgrim.exe` CLI (`CliOptions.cs`, `CliOutput.cs`, `SchemaV2.cs`, `Commands/`), references ONLY `Core/`
+- `Tests/`: custom `[STAThread]` harness (`Helpers/TestHarness.cs`, `Suites/*.cs`)
 - Namespace is `LuminaCleaner` (old project name). Do not rename it as part of unrelated work.
 
 **This tool deletes files, uninstalls software and runs as administrator; the CLI is meant to run as SYSTEM.**

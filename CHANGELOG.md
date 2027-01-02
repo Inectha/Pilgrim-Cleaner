@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Modular Architecture (`Core/PilgrimCleaner.Core.csproj`, `Views/`, `Themes/`, `Tests/Suites/`):**
+  - Extracted WPF-free `PilgrimCleaner.Core` and switched `cli/PilgrimCli.csproj` to `Microsoft.NETCore.App 10.0.0` only; publishes a 0.72 MB Server Core CLI-only portable ZIP (`PilgrimCleaner-CLI-vX.Y.Z-Windows-x64.zip`).
+  - Split `MainWindow.xaml` (3,102 → 449 lines) into `Themes/CobaltTheme.xaml` and 14 `Views/*.xaml` including a read-only `SettingsView` (HKLM policy, `%ProgramData%\PilgrimCleaner\exclusions.txt`, update verification status, and interface language selector).
+  - Added read-only `pilgrim apps [--no-store] [--limit <N>] [--json]` and `pilgrim policy [show] [--json]`.
+- **Security & Accessibility (Ring 4A):**
+  - Added handle-based `WinVerifyTrust` Authenticode verifier (`Core/Interop/AuthenticodeVerifier.cs`) with synchronous `FileShare.Read` enforcement, Code Signing EKU + exact X.509 RDN `CN`/`O` pinning, online vs. cache-only revocation split, `EventLog` `1003` logging, and self-signature anti-downgrade.
+  - Added `-Stage PublishOnly|PackageOnly|VerifyInstaller` and `-RequireSigned` to `build-release.ps1` (verifies all 8 first-party binaries + timestamps + publisher DN).
+  - Upgraded GUI accessibility: WCAG AA text tokens (`BrushTextMuted` replacing 83 low-contrast labels), `PilgrimFocusVisualStyle` focus rings, `HighContrast` backdrop fallback, and `DonutGaugeAutomationPeer`.
+- **Live NL/EN GUI Localization (`Resources/Strings.{,nl.}resx`):**
+  - Added live `{loc:Loc}` switching between English and Nederlands (plus `Auto (System)`) stored separately in `UserPreferencesService` (`%LOCALAPPDATA%\PilgrimCleaner\preferences.json`, allowlist `auto|en|nl`), dynamic `HelpService` with canonical `CategoryId` and Chapter 14 (`Settings`), and `Dutch.isl` in Inno Setup. CLI, JSON, Event Log, README, and docs remain English-only (`InvariantCulture`).
+- **Opt-In `--schema-version 2` (`schemas/v2/envelope.schema.json`):**
+  - Default JSON output remains `schemaVersion: 1`. Pass `--schema-version 2` to preview the uniform typed v2 envelope planned as the default in `v2.0.0`.
+
+#### `schemaVersion: 1 → 2` Migration Table (Opt-In Preview; Default Flips in `v2.0.0`)
+
+| Area | `schemaVersion: 1` (Current Default) | `schemaVersion: 2` (`--schema-version 2`) |
+|---|---|---|
+| Top-level envelope | Varied per command (`modules` was a bare JSON array) | Always `{ schemaVersion: 2, command, version, timestampUtc, computerName, isAdministrator, policyEnforced, status, exitCode, error, data }` |
+| Host / admin field names | `computerName`/`isAdministrator` in `audit`/`status` vs `machineName`/`isElevated` in `apps` | Always `computerName` and `isAdministrator` |
+| `status` field | Omitted on normal `clean` success | Always one of `ok`, `clean`, `skipped_free_space`, `threshold_exceeded`, `error` |
+| Error responses | `{ schemaVersion, status, exitCode, error }` | Same full uniform envelope with `data: null` |
+| Command payload | Mixed with envelope fields | Nested cleanly under `data` (`modules` under `data.modules`) |
+| Truncation (`spacelens`/`apps`) | Implicit `Take(100)` on `spacelens` | Controlled via `--limit <N>` with `returnedCount` and `truncated` |
+
 ---
 
 ## [1.2.4] — 2027-01-02

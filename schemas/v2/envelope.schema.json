@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Inectha/Pilgrim-Cleaner/schemas/v2/envelope.schema.json",
+  "title": "Pilgrim Cleaner CLI schemaVersion 2 Envelope",
+  "description": "Uniform machine-readable JSON envelope emitted by pilgrim.exe when --schema-version 2 is requested (planned default in v2.0.0).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "command",
+    "version",
+    "timestampUtc",
+    "computerName",
+    "isAdministrator",
+    "policyEnforced",
+    "status",
+    "exitCode",
+    "error",
+    "data"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+"
+    },
+    "timestampUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "computerName": {
+      "type": "string"
+    },
+    "isAdministrator": {
+      "type": "boolean"
+    },
+    "policyEnforced": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "clean",
+        "skipped_free_space",
+        "threshold_exceeded",
+        "error"
+      ]
+    },
+    "exitCode": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
