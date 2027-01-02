@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Core\PilgrimCleaner.Core.csproj" />
     <ProjectReference Include="..\PilgrimCleaner.csproj" />
     <ProjectReference Include="..\cli\PilgrimCli.csproj" />
   </ItemGroup>
