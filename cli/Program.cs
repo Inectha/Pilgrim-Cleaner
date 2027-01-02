@@ -35,6 +35,7 @@ namespace LuminaCleaner.Cli;
 public static class Program
 {
     public static readonly string CliVersion = LuminaCleaner.AppInfo.Version;
+    public const int JsonSchemaVersion = 1;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -55,6 +56,7 @@ public static class Program
 
         bool wantsJson = args.Any(a => a.Equals("--json", StringComparison.OrdinalIgnoreCase) || a.Equals("-j", StringComparison.OrdinalIgnoreCase));
         bool wantsEventLog = args.Any(a => a.Equals("--event-log", StringComparison.OrdinalIgnoreCase));
+        CancellationTokenSource? timeoutCts = null;
 
         try
         {
@@ -93,18 +95,28 @@ public static class Program
                 return 4;
             }
 
-            return parsed.Command switch
+            CancellationToken effectiveToken = cts.Token;
+            if (parsed.TimeoutSeconds.HasValue)
             {
-                "audit" or "scan" => await ExecuteAuditAsync(parsed, cts.Token),
-                "clean" or "purge" => await ExecuteCleanAsync(parsed, cts.Token),
-                "status" or "vitals" or "info" => await ExecuteStatusAsync(parsed),
-                "modules" or "list" => ExecuteModulesList(parsed),
-                "duplicates" or "dupes" => await ExecuteDuplicatesAsync(parsed, cts.Token),
-                "spacelens" or "large" => await ExecuteSpaceLensAsync(parsed, cts.Token),
-                "startup" or "boot" => await ExecuteStartupAsync(parsed, cts.Token),
-                "drivers" or "whql" => await ExecuteDriversAsync(parsed, cts.Token),
-                _ => UnknownCommand(parsed.Command, parsed.Json, parsed.UseColor)
-            };
+                timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(parsed.TimeoutSeconds.Value));
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cts.Token, timeoutCts.Token);
+                effectiveToken = linked.Token;
+                int result = await DispatchCommandAsync(parsed, effectiveToken);
+                effectiveToken.ThrowIfCancellationRequested();
+                return result;
+            }
+
+            return await DispatchCommandAsync(parsed, effectiveToken);
+        }
+        catch (OperationCanceledException) when (timeoutCts is not null && timeoutCts.IsCancellationRequested && !cts.IsCancellationRequested)
+        {
+            const string msg = "Operation timed out (--timeout limit exceeded).";
+            if (wantsEventLog)
+            {
+                EventLogService.WriteEvent(EventLogService.EventIdExecutionError, EventLogEntryType.Error, msg);
+            }
+            WriteCliError(wantsJson, msg, 5, !Console.IsOutputRedirected);
+            return 5;
         }
         catch (OperationCanceledException)
         {
@@ -138,32 +150,39 @@ public static class Program
             }
             return 10;
         }
+        finally
+        {
+            timeoutCts?.Dispose();
+        }
     }
+
+    private static Task<int> DispatchCommandAsync(CliOptions parsed, CancellationToken ct) =>
+        parsed.Command switch
+        {
+            "audit" or "scan" => ExecuteAuditAsync(parsed, ct),
+            "clean" or "purge" => ExecuteCleanAsync(parsed, ct),
+            "status" or "vitals" or "info" => ExecuteStatusAsync(parsed),
+            "modules" or "list" => Task.FromResult(ExecuteModulesList(parsed)),
+            "duplicates" or "dupes" => ExecuteDuplicatesAsync(parsed, ct),
+            "spacelens" or "large" => ExecuteSpaceLensAsync(parsed, ct),
+            "startup" or "boot" => ExecuteStartupAsync(parsed, ct),
+            "drivers" or "whql" => ExecuteDriversAsync(parsed, ct),
+            _ => Task.FromResult(UnknownCommand(parsed.Command, parsed.Json, parsed.UseColor))
+        };
 
     private static async Task<int> ExecuteAuditAsync(CliOptions opts, CancellationToken ct)
     {
         var engine = new EngineService();
-        var engineOptions = BuildEngineOptions(opts);
+        var policy = EnterprisePolicyService.Load();
+        var engineOptions = BuildEngineOptions(opts, policy);
 
-        if (opts.AllProfiles && !NativeMethods.IsRunningAsAdministrator())
+        if (engineOptions.AllProfiles && !NativeMethods.IsRunningAsAdministrator())
         {
-            if (opts.Json)
-            {
-                Console.WriteLine(JsonSerializer.Serialize(new
-                {
-                    status = "error",
-                    exitCode = 3,
-                    error = "The --all-profiles flag requires Administrator or SYSTEM privileges."
-                }, JsonOptions));
-            }
-            else
-            {
-                WriteError("Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", opts.UseColor);
-            }
+            WriteCliError(opts.Json, "Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", 3, opts.UseColor);
             return 3;
         }
 
-        if (!ConfigureModules(engine, opts, engineOptions, out string? modError))
+        if (!ConfigureModules(engine, opts, engineOptions, out string? modError, policy))
         {
             WriteCliError(opts.Json, modError!, 4, opts.UseColor);
             return 4;
@@ -184,6 +203,7 @@ public static class Program
 
         var sw = Stopwatch.StartNew();
         var results = await engine.ScanAllAsync(engineOptions, progress, ct);
+        ct.ThrowIfCancellationRequested();
         sw.Stop();
 
         if (!opts.Json && !Console.IsOutputRedirected)
@@ -218,8 +238,10 @@ public static class Program
         {
             var payload = new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "audit",
                 version = CliVersion,
+                policyEnforced = policy.PolicyEnforced,
                 computerName = Environment.MachineName,
                 userName = Environment.UserName,
                 isAdministrator = NativeMethods.IsRunningAsAdministrator(),
@@ -267,30 +289,65 @@ public static class Program
     private static async Task<int> ExecuteCleanAsync(CliOptions opts, CancellationToken ct)
     {
         var engine = new EngineService();
-        var engineOptions = BuildEngineOptions(opts);
+        var policy = EnterprisePolicyService.Load();
+        var engineOptions = BuildEngineOptions(opts, policy);
 
-        if (opts.AllProfiles && !NativeMethods.IsRunningAsAdministrator())
+        if (engineOptions.AllProfiles && !NativeMethods.IsRunningAsAdministrator())
         {
-            if (opts.Json)
-            {
-                Console.WriteLine(JsonSerializer.Serialize(new
-                {
-                    status = "error",
-                    exitCode = 3,
-                    error = "The --all-profiles flag requires Administrator or SYSTEM privileges."
-                }, JsonOptions));
-            }
-            else
-            {
-                WriteError("Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", opts.UseColor);
-            }
+            WriteCliError(opts.Json, "Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", 3, opts.UseColor);
             return 3;
         }
 
-        if (!ConfigureModules(engine, opts, engineOptions, out string? modError))
+        if (!ConfigureModules(engine, opts, engineOptions, out string? modError, policy))
         {
             WriteCliError(opts.Json, modError!, 4, opts.UseColor);
             return 4;
+        }
+
+        if (opts.MinFreeGb.HasValue)
+        {
+            string? sysRoot = Path.GetPathRoot(Environment.SystemDirectory);
+            if (!string.IsNullOrEmpty(sysRoot))
+            {
+                double availableFreeGb = new DriveInfo(sysRoot).AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
+                if (availableFreeGb >= opts.MinFreeGb.Value)
+                {
+                    if (opts.Json)
+                    {
+                        Console.WriteLine(JsonSerializer.Serialize(new
+                        {
+                            schemaVersion = JsonSchemaVersion,
+                            command = "clean",
+                            version = CliVersion,
+                            policyEnforced = policy.PolicyEnforced,
+                            computerName = Environment.MachineName,
+                            userName = Environment.UserName,
+                            isAdministrator = NativeMethods.IsRunningAsAdministrator(),
+                            dryRun = engineOptions.DryRun,
+                            status = "skipped_free_space",
+                            skippedDueToFreeSpace = true,
+                            availableFreeGb = Math.Round(availableFreeGb, 2),
+                            minFreeGbThreshold = opts.MinFreeGb.Value,
+                            profile = engineOptions.Profile.ToString(),
+                            allProfiles = engineOptions.AllProfiles,
+                            elapsedSeconds = 0.0,
+                            totalCleanedBytes = 0L,
+                            formattedCleanedBytes = "0 B",
+                            totalCleanedFiles = 0,
+                            totalSkippedLockedFiles = 0,
+                            totalProtectedFiles = 0,
+                            totalFailedFiles = 0,
+                            exitCode = 0,
+                            modules = Array.Empty<object>()
+                        }, JsonOptions));
+                    }
+                    else
+                    {
+                        WriteColored($"  [SKIPPED] System drive ({sysRoot}) has {availableFreeGb:N1} GB free (>= --min-free-gb {opts.MinFreeGb.Value:N1} GB). Cleanup not required.\n", ConsoleColor.Green, opts.UseColor);
+                    }
+                    return 0;
+                }
+            }
         }
 
         if (!opts.Json)
@@ -308,6 +365,7 @@ public static class Program
 
         var sw = Stopwatch.StartNew();
         var scanResults = await engine.ScanAllAsync(engineOptions, scanProgress, ct);
+        ct.ThrowIfCancellationRequested();
 
         if (!opts.Json && !Console.IsOutputRedirected)
         {
@@ -344,8 +402,10 @@ public static class Program
             {
                 var emptyPayload = new
                 {
+                    schemaVersion = JsonSchemaVersion,
                     command = "clean",
                     version = CliVersion,
+                    policyEnforced = policy.PolicyEnforced,
                     computerName = Environment.MachineName,
                     userName = Environment.UserName,
                     isAdministrator = NativeMethods.IsRunningAsAdministrator(),
@@ -412,6 +472,7 @@ public static class Program
         });
 
         var cleanResults = await engine.CleanSelectedAsync(engineOptions, cleanProgress, ct);
+        ct.ThrowIfCancellationRequested();
         sw.Stop();
 
         if (!opts.Json && !Console.IsOutputRedirected)
@@ -443,8 +504,10 @@ public static class Program
         {
             var payload = new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "clean",
                 version = CliVersion,
+                policyEnforced = policy.PolicyEnforced,
                 computerName = Environment.MachineName,
                 userName = Environment.UserName,
                 isAdministrator = NativeMethods.IsRunningAsAdministrator(),
@@ -496,8 +559,10 @@ public static class Program
         {
             var payload = new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "status",
                 version = CliVersion,
+                policyEnforced = EnterprisePolicyService.Load().PolicyEnforced,
                 computerName = Environment.MachineName,
                 osDescription = RuntimeInformation.OSDescription,
                 userName = Environment.UserName,
@@ -592,18 +657,49 @@ public static class Program
         return 0;
     }
 
-    private static EngineOptions BuildEngineOptions(CliOptions opts)
+    internal static EngineOptions BuildEngineOptions(CliOptions opts, EnterprisePolicyModel? policy = null)
     {
+        policy ??= EnterprisePolicyService.Load();
+        double effectiveMinAge = policy.MinAgeHoursFloor.HasValue
+            ? Math.Max(opts.MinAgeHours, policy.MinAgeHoursFloor.Value)
+            : opts.MinAgeHours;
+
+        var mergedExclusions = opts.ExcludedPaths.ToList();
+        if (policy.ExcludedPaths.Count > 0)
+        {
+            mergedExclusions.AddRange(policy.ExcludedPaths);
+        }
+
+        CleanupProfile effectiveProfile = policy.EnforcedProfile ?? opts.Profile;
         return new EngineOptions
         {
             HeadlessMode = true,
             DryRun = opts.DryRun,
-            AllProfiles = opts.AllProfiles,
-            AgeSafetyBuffer = TimeSpan.FromHours(opts.MinAgeHours),
+            AllProfiles = opts.AllProfiles || effectiveProfile == CleanupProfile.Rds,
+            AgeSafetyBuffer = TimeSpan.FromHours(effectiveMinAge),
             ServerLogRetention = TimeSpan.FromDays(opts.ServerLogDays),
-            Profile = opts.Profile,
-            ExcludedPaths = opts.ExcludedPaths.ToList()
+            Profile = effectiveProfile,
+            ExcludedPaths = mergedExclusions
         };
+    }
+
+    internal static bool IsDriveRootPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        try
+        {
+            string full = Path.GetFullPath(path);
+            string? root = Path.GetPathRoot(full);
+            if (string.IsNullOrEmpty(root)) return false;
+            return string.Equals(
+                Path.TrimEndingDirectorySeparator(full),
+                Path.TrimEndingDirectorySeparator(root),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static async Task<int> ExecuteDuplicatesAsync(CliOptions opts, CancellationToken ct)
@@ -617,7 +713,28 @@ public static class Program
                 Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
               ];
 
-        var groups = await service.FindDuplicatesAsync(roots, null, ct);
+        if (!opts.Json)
+        {
+            WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+            WriteColored($"  PILGRIM CLEANER CLI v{CliVersion} — SHA-256 DUPLICATE FILE AUDITOR\n", ConsoleColor.Cyan, opts.UseColor);
+            WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+            Console.WriteLine($"  Target Paths     : {string.Join(", ", roots)}");
+            foreach (string r in roots.Where(IsDriveRootPath))
+            {
+                WriteColored($"  [WARNING] Scanning drive root '{r}' may take several minutes on large volumes.\n", ConsoleColor.DarkYellow, opts.UseColor);
+            }
+        }
+
+        IProgress<int>? progress = (!opts.Json && !Console.IsOutputRedirected)
+            ? new Progress<int>(count => Console.Write($"\r  [SCANNING] {count:N0} candidate files checked...   "))
+            : null;
+
+        var groups = await service.FindDuplicatesAsync(roots, progress, ct);
+
+        if (!opts.Json && !Console.IsOutputRedirected)
+        {
+            Console.Write("\r" + new string(' ', GetSafeConsoleWidth() - 1) + "\r");
+        }
 
         int recycledFiles = 0;
         long recycledBytes = 0;
@@ -681,6 +798,7 @@ public static class Program
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "duplicates",
                 version = CliVersion,
                 scannedPaths = roots,
@@ -711,10 +829,6 @@ public static class Program
             return 0;
         }
 
-        WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
-        WriteColored($"  PILGRIM CLEANER CLI v{CliVersion} — SHA-256 DUPLICATE FILE AUDITOR\n", ConsoleColor.Cyan, opts.UseColor);
-        WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
-        Console.WriteLine($"  Target Paths     : {string.Join(", ", roots)}");
         Console.WriteLine($"  Duplicate Groups : {groups.Count:N0} ({totalRedundant:N0} redundant copies | {CleanItemModel.FormatBytes(totalWasted)} wasted)");
         Console.WriteLine("  --------------------------------------------------------------------------------");
         foreach (var g in groups.Take(25))
@@ -752,9 +866,31 @@ public static class Program
               ];
 
         long minBytes = (long)(opts.MinSizeMb * 1024.0 * 1024.0);
-        var items = (await service.ScanLibrariesAsync(roots, minBytes, null, ct))
+
+        if (!opts.Json)
+        {
+            WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+            WriteColored($"  PILGRIM CLEANER CLI v{CliVersion} — SPACE LENS LARGE FILE EXPLORER (>={opts.MinSizeMb:N0} MB)\n", ConsoleColor.Cyan, opts.UseColor);
+            WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+            Console.WriteLine($"  Target Paths     : {string.Join(", ", roots)}");
+            foreach (string r in roots.Where(IsDriveRootPath))
+            {
+                WriteColored($"  [WARNING] Scanning drive root '{r}' may take several minutes on large volumes.\n", ConsoleColor.DarkYellow, opts.UseColor);
+            }
+        }
+
+        IProgress<int>? progress = (!opts.Json && !Console.IsOutputRedirected)
+            ? new Progress<int>(count => Console.Write($"\r  [SCANNING] {count:N0} large files found so far...   "))
+            : null;
+
+        var items = (await service.ScanLibrariesAsync(roots, minBytes, progress, ct))
             .OrderByDescending(i => i.SizeBytes)
             .ToList();
+
+        if (!opts.Json && !Console.IsOutputRedirected)
+        {
+            Console.Write("\r" + new string(' ', GetSafeConsoleWidth() - 1) + "\r");
+        }
 
         long totalBytes = items.Sum(i => i.SizeBytes);
 
@@ -762,6 +898,7 @@ public static class Program
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "spacelens",
                 version = CliVersion,
                 scannedPaths = roots,
@@ -783,9 +920,6 @@ public static class Program
             return 0;
         }
 
-        WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
-        WriteColored($"  PILGRIM CLEANER CLI v{CliVersion} — SPACE LENS LARGE FILE EXPLORER (>={opts.MinSizeMb:N0} MB)\n", ConsoleColor.Cyan, opts.UseColor);
-        WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
         Console.WriteLine($"  {"Size",14}  {"Age (Days)",10}  {"Category",-20}  {"Full Path"}");
         Console.WriteLine("  --------------------------------------------------------------------------------");
         foreach (var item in items.Take(30))
@@ -806,6 +940,7 @@ public static class Program
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "startup",
                 version = CliVersion,
                 totalItems = items.Count,
@@ -839,20 +974,41 @@ public static class Program
 
     private static async Task<int> ExecuteDriversAsync(CliOptions opts, CancellationToken ct)
     {
+        if (!opts.Json)
+        {
+            WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+            WriteColored($"  PILGRIM CLEANER CLI v{CliVersion} — CERTIFIED WHQL DRIVER INVENTORY\n", ConsoleColor.Cyan, opts.UseColor);
+            WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
+            if (!Console.IsOutputRedirected)
+            {
+                Console.Write("\r  [SCANNING] Enumerating installed PnP drivers...   ");
+            }
+        }
+
         var service = new DriverHealthService();
         var drivers = await service.GetInstalledDriversAsync(ct);
         List<DriverUpdateModel> updates = [];
 
         if (opts.CheckWhql)
         {
+            if (!opts.Json && !Console.IsOutputRedirected)
+            {
+                Console.Write("\r  [WHQL] Querying Microsoft Windows Update catalog for certified drivers...   ");
+            }
             updates = await service.CheckWhqlUpdatesAsync(ct);
             service.CorrelateDriversWithUpdates(drivers, updates);
+        }
+
+        if (!opts.Json && !Console.IsOutputRedirected)
+        {
+            Console.Write("\r" + new string(' ', GetSafeConsoleWidth() - 1) + "\r");
         }
 
         if (opts.Json)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
+                schemaVersion = JsonSchemaVersion,
                 command = "drivers",
                 version = CliVersion,
                 totalDrivers = drivers.Count,
@@ -879,9 +1035,6 @@ public static class Program
             return 0;
         }
 
-        WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
-        WriteColored($"  PILGRIM CLEANER CLI v{CliVersion} — CERTIFIED WHQL DRIVER INVENTORY\n", ConsoleColor.Cyan, opts.UseColor);
-        WriteColored("==================================================================================\n", ConsoleColor.Cyan, opts.UseColor);
         Console.WriteLine($"  {"Category",-12} {"WHQL",-6} {"Version",-18} {"Date",-12} {"Device Name"}");
         Console.WriteLine("  --------------------------------------------------------------------------------");
         foreach (var d in drivers.Take(40))
@@ -897,15 +1050,24 @@ public static class Program
         return 0;
     }
 
-    internal static bool ConfigureModules(EngineService engine, CliOptions opts, EngineOptions engineOptions, out string? error)
+    internal static bool ConfigureModules(EngineService engine, CliOptions opts, EngineOptions engineOptions, out string? error, EnterprisePolicyModel? policy = null)
     {
         error = null;
+        policy ??= EnterprisePolicyService.Load();
         var validIds = engine.Modules.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // 1. Apply profile defaults first
+        // 1. Apply profile defaults first (and capture enforced-profile allowlist if HKLM enforces a profile)
+        HashSet<string>? enforcedProfileAllowed = null;
         if (engineOptions.Profile != CleanupProfile.Default)
         {
             engine.ApplyProfile(engineOptions);
+            if (policy.EnforcedProfile.HasValue)
+            {
+                enforcedProfileAllowed = engine.Modules
+                    .Where(m => m.IsEnabled)
+                    .Select(m => m.Id)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            }
         }
         else
         {
@@ -919,7 +1081,7 @@ public static class Program
             }
         }
 
-        if (opts.IncludeDism)
+        if (opts.IncludeDism && (enforcedProfileAllowed == null || enforcedProfileAllowed.Contains("dism_component_store")))
         {
             var dism = engine.Modules.FirstOrDefault(m => m.Id == "dism_component_store");
             if (dism != null) dism.IsEnabled = true;
@@ -957,6 +1119,19 @@ public static class Program
                 {
                     m.IsEnabled = false;
                 }
+            }
+        }
+
+        // 4. Enterprise HKLM policy always takes precedence over CLI flags (never widen enforced profile)
+        foreach (var m in engine.Modules)
+        {
+            if (policy.DisabledModules.Contains(m.Id))
+            {
+                m.IsEnabled = false;
+            }
+            else if (enforcedProfileAllowed != null && !enforcedProfileAllowed.Contains(m.Id))
+            {
+                m.IsEnabled = false;
             }
         }
 
@@ -1266,6 +1441,24 @@ public static class Program
                     options.CheckWhql = true;
                     break;
 
+                case "--timeout":
+                    if (i + 1 >= args.Length || !double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out double timeoutSec) || !double.IsFinite(timeoutSec) || timeoutSec <= 0)
+                    {
+                        error = "Invalid value for --timeout. Expected positive finite number of seconds (e.g. 300).";
+                        return false;
+                    }
+                    options.TimeoutSeconds = timeoutSec;
+                    break;
+
+                case "--min-free-gb":
+                    if (i + 1 >= args.Length || !double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out double minFreeGb) || !double.IsFinite(minFreeGb) || minFreeGb <= 0)
+                    {
+                        error = "Invalid value for --min-free-gb. Expected positive finite number in GB (e.g. 20).";
+                        return false;
+                    }
+                    options.MinFreeGb = minFreeGb;
+                    break;
+
                 default:
                     if (!arg.StartsWith('-') && Directory.Exists(arg))
                     {
@@ -1292,6 +1485,7 @@ public static class Program
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
+                schemaVersion = JsonSchemaVersion,
                 status = "error",
                 exitCode,
                 error = msg
@@ -1375,5 +1569,7 @@ public static class Program
         public bool RecycleDuplicates { get; set; }
         public double MinSizeMb { get; set; } = 50.0;
         public bool CheckWhql { get; set; }
+        public double? TimeoutSeconds { get; set; }
+        public double? MinFreeGb { get; set; }
     }
 }
