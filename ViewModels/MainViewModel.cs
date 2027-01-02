@@ -130,6 +130,12 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _updateButtonText = "Update & Restart";
 
+    [ObservableProperty]
+    private bool _isPolicyManaged;
+
+    [ObservableProperty]
+    private string _policyNotice = string.Empty;
+
     public bool IsElevated => NativeMethods.IsRunningAsAdministrator();
     public string ElevationStatusText => IsElevated ? "Administrator Mode" : "Standard User Mode";
 
@@ -168,6 +174,9 @@ public partial class MainViewModel : ObservableObject
 
         _engineService.Log(LogLevel.Info, "[INITIALIZED]", "Pilgrim Cleaner initialized with Pilgrim Software architecture.");
         _engineService.Log(LogLevel.Info, "[MANIFESTO]", "Strict guardrails active: 0 Registry edits, 0 RAM flushing, 24h temp file buffer.");
+        var policy = EnterprisePolicyService.Load();
+        ApplyEnterprisePolicy(policy);
+
         if (IsElevated)
         {
             _engineService.Log(LogLevel.Success, "[SECURITY]", "Running with Administrator privileges. All system modules unlocked.");
@@ -176,6 +185,55 @@ public partial class MainViewModel : ObservableObject
         {
             _engineService.Log(LogLevel.Warning, "[SECURITY]", "Running in Standard User mode. Windows Update cache module will run in audit-only.");
         }
+    }
+
+    private EnterprisePolicyModel _activePolicy = EnterprisePolicyModel.None;
+
+    private void ApplyEnterprisePolicy(EnterprisePolicyModel policy)
+    {
+        _activePolicy = policy;
+        IsPolicyManaged = policy.PolicyEnforced;
+        if (!policy.PolicyEnforced)
+        {
+            PolicyNotice = string.Empty;
+            return;
+        }
+
+        PolicyNotice = "Managed by Organization Policy (HKLM)";
+        if (policy.EnforcedProfile.HasValue)
+        {
+            var opts = new EngineOptions { Profile = policy.EnforcedProfile.Value };
+            _engineService.ApplyProfile(opts);
+        }
+
+        foreach (var mod in Modules)
+        {
+            if (policy.DisabledModules.Contains(mod.Id))
+            {
+                mod.IsEnabled = false;
+            }
+        }
+        _engineService.Log(LogLevel.Info, "[POLICY]", "Enterprise policy loaded from HKLM\\SOFTWARE\\Policies\\PilgrimSoftware\\PilgrimCleaner.");
+    }
+
+    internal void ApplyEnterprisePolicyForTest(EnterprisePolicyModel policy) => ApplyEnterprisePolicy(policy);
+
+    private EngineOptions BuildGuiEngineOptions()
+    {
+        var policy = EnterprisePolicyService.Load();
+        ApplyEnterprisePolicy(policy);
+
+        double minAgeHours = policy.MinAgeHoursFloor.HasValue
+            ? Math.Max(24.0, policy.MinAgeHoursFloor.Value)
+            : 24.0;
+
+        return new EngineOptions
+        {
+            AgeSafetyBuffer = TimeSpan.FromHours(minAgeHours),
+            DryRun = false,
+            Profile = policy.EnforcedProfile ?? CleanupProfile.Default,
+            ExcludedPaths = policy.ExcludedPaths.ToList()
+        };
     }
 
     private void OnLogAppended(LogMessageModel log)
@@ -238,8 +296,18 @@ public partial class MainViewModel : ObservableObject
 
         foreach (var mod in Modules)
         {
-            mod.IsEnabled = select;
-            mod.SelectAll(select);
+            bool allowed = select && !_activePolicy.DisabledModules.Contains(mod.Id);
+            mod.IsEnabled = allowed;
+            mod.SelectAll(allowed);
+        }
+        if (_activePolicy.EnforcedProfile.HasValue && select)
+        {
+            _engineService.ApplyProfile(new EngineOptions { Profile = _activePolicy.EnforcedProfile.Value });
+            foreach (var mod in Modules)
+            {
+                if (_activePolicy.DisabledModules.Contains(mod.Id))
+                    mod.IsEnabled = false;
+            }
         }
         RecalculateMetrics();
     }
@@ -257,11 +325,7 @@ public partial class MainViewModel : ObservableObject
         GaugeFillRatio = 0.0;
         CurrentStatusText = "Auditing system storage...";
 
-        var options = new EngineOptions
-        {
-            AgeSafetyBuffer = TimeSpan.FromHours(24),
-            DryRun = false
-        };
+        var options = BuildGuiEngineOptions();
 
         var progress = new Progress<ScanProgressReport>(report =>
         {
@@ -322,11 +386,7 @@ public partial class MainViewModel : ObservableObject
         CleanProgressPercentage = 0.0;
         CurrentStatusText = "Executing safe purge...";
 
-        var options = new EngineOptions
-        {
-            AgeSafetyBuffer = TimeSpan.FromHours(24),
-            DryRun = false
-        };
+        var options = BuildGuiEngineOptions();
 
         var progress = new Progress<CleanProgressReport>(report =>
         {
@@ -474,6 +534,43 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             IsCheckingForUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ExportAuditReport()
+    {
+        if (!HasScannedOnce) return;
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export Pilgrim Cleaner Audit Report",
+            Filter = "JSON Report (*.json)|*.json|CSV Report (*.csv)|*.csv|Text Report (*.txt)|*.txt",
+            DefaultExt = ".json",
+            FileName = $"PilgrimCleaner-Audit-{DateTime.UtcNow:yyyyMMdd-HHmmss}"
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        string ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+        AuditReportFormat format = ext switch
+        {
+            ".csv" => AuditReportFormat.Csv,
+            ".txt" => AuditReportFormat.Txt,
+            _ => AuditReportFormat.Json
+        };
+
+        try
+        {
+            AuditReportExporter.ExportToFile(dialog.FileName, Modules, format, AppInfo.Version);
+            CurrentStatusText = $"Audit report exported to {Path.GetFileName(dialog.FileName)}.";
+            _engineService.Log(LogLevel.Success, "[EXPORT]", $"Audit report saved to '{dialog.FileName}' ({format}).");
+        }
+        catch (Exception ex)
+        {
+            CurrentStatusText = $"Export failed: {ex.Message}";
+            _engineService.Log(LogLevel.Error, "[EXPORT]", $"Failed to export audit report: {ex.Message}");
         }
     }
 

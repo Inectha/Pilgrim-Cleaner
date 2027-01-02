@@ -17,8 +17,11 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 using LuminaCleaner.Interop;
 using LuminaCleaner.Models;
 using Microsoft.Win32;
@@ -204,6 +207,72 @@ Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyCo
 ";
     }
 
+    /// <summary>
+    /// Locale-independent parser for `schtasks /query /tn "..." /xml` output.
+    /// Avoids fragile localized CSV/list label matching (e.g., Dutch/German Windows).
+    /// </summary>
+    internal static bool ParseTaskXml(string xml, ScheduledTaskStatusModel model)
+    {
+        if (string.IsNullOrWhiteSpace(xml))
+            return false;
+
+        try
+        {
+            var xmlSettings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            };
+            using var reader = XmlReader.Create(new StringReader(xml), xmlSettings);
+            var doc = XDocument.Load(reader);
+            XNamespace ns = doc.Root?.Name.Namespace ?? XNamespace.None;
+
+            model.IsScheduled = true;
+
+            string? enabledText = doc.Descendants(ns + "Settings").Elements(ns + "Enabled").FirstOrDefault()?.Value;
+            model.Status = string.Equals(enabledText, "false", StringComparison.OrdinalIgnoreCase)
+                ? "Disabled"
+                : "Ready";
+
+            XElement? trigger = doc.Descendants(ns + "CalendarTrigger").FirstOrDefault();
+            string startBoundary = trigger?.Element(ns + "StartBoundary")?.Value ?? string.Empty;
+            string startTime = "02:00";
+            if (DateTimeOffset.TryParse(startBoundary, out var dto))
+            {
+                startTime = dto.ToString("HH:mm");
+            }
+            else if (startBoundary.Contains('T'))
+            {
+                string timePart = startBoundary.Split('T')[1];
+                startTime = timePart.Length >= 5 ? timePart[..5] : timePart;
+            }
+
+            if (trigger?.Element(ns + "ScheduleByDay") != null)
+            {
+                model.ScheduleDetails = $"Daily at {startTime}";
+            }
+            else if (trigger?.Element(ns + "ScheduleByWeek") is XElement weekly)
+            {
+                var days = weekly.Element(ns + "DaysOfWeek")?.Elements()
+                    .Select(e => e.Name.LocalName)
+                    .ToList() ?? [];
+                string dayText = days.Count > 0 ? string.Join(", ", days) : "Sunday";
+                model.ScheduleDetails = $"Weekly on {dayText} at {startTime}";
+            }
+            else
+            {
+                model.ScheduleDetails = $"Scheduled at {startTime}";
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"ParseTaskXml failed: {ex.Message}");
+            return false;
+        }
+    }
+
     public ScheduledTaskStatusModel GetTaskStatusInfo(string taskName = "PilgrimCleanerAutoMaintenance")
     {
         var model = new ScheduledTaskStatusModel
@@ -212,12 +281,13 @@ Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyCo
         };
         if (!IsValidTaskName(taskName))
             return model;
+
         try
         {
             var psi = new ProcessStartInfo
             {
                 FileName = SystemTools.Schtasks,
-                Arguments = $"/query /tn \"{taskName}\" /v /fo list",
+                Arguments = $"/query /tn \"{taskName}\" /xml",
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
@@ -226,61 +296,19 @@ Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyCo
             using var proc = Process.Start(psi);
             if (proc != null)
             {
-                string output = proc.StandardOutput.ReadToEnd();
+                string xmlOutput = proc.StandardOutput.ReadToEnd();
                 proc.WaitForExit(3000);
 
-                if (proc.ExitCode == 0 && !string.IsNullOrWhiteSpace(output))
+                if (proc.ExitCode == 0 && ParseTaskXml(xmlOutput, model))
                 {
-                    model.IsScheduled = true;
-                    string day = "SUN";
-                    string schedType = "Weekly";
-                    string startTime = "02:00:00";
-
-                    using var reader = new StringReader(output);
-                    string? line;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        int colon = line.IndexOf(':');
-                        if (colon <= 0) continue;
-
-                        string key = line[..colon].Trim();
-                        string val = line[(colon + 1)..].Trim();
-
-                        if (key.Equals("Next Run Time", StringComparison.OrdinalIgnoreCase))
-                        {
-                            model.NextRunTime = val;
-                        }
-                        else if (key.Equals("Last Run Time", StringComparison.OrdinalIgnoreCase))
-                        {
-                            model.LastRunTime = (val.Contains("1999") || val.Contains("N/A")) ? "Never (Awaiting first execution)" : val;
-                        }
-                        else if (key.Equals("Status", StringComparison.OrdinalIgnoreCase))
-                        {
-                            model.Status = val;
-                        }
-                        else if (key.Equals("Last Result", StringComparison.OrdinalIgnoreCase))
-                        {
-                            model.LastResult = (val == "0") ? "0 (Successful)" : val;
-                        }
-                        else if (key.Equals("Schedule Type", StringComparison.OrdinalIgnoreCase))
-                        {
-                            schedType = val;
-                        }
-                        else if (key.Equals("Days", StringComparison.OrdinalIgnoreCase))
-                        {
-                            day = val;
-                        }
-                        else if (key.Equals("Start Time", StringComparison.OrdinalIgnoreCase))
-                        {
-                            startTime = val;
-                        }
-                    }
-
-                    model.ScheduleDetails = $"{schedType} on {day} at {startTime}";
+                    return model;
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"GetTaskStatusInfo failed for '{taskName}': {ex.Message}");
+        }
 
         return model;
     }

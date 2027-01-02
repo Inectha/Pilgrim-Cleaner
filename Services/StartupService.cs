@@ -29,7 +29,9 @@ namespace LuminaCleaner.Services;
 public class StartupService : IStartupService
 {
     private const string RunSubKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string Wow6432RunSubKey = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
     private const string StartupApprovedRunKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    private const string StartupApprovedRun32Key = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
     private const string StartupApprovedFolderKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
 
     public async Task<IReadOnlyList<StartupItemModel>> GetStartupItemsAsync(CancellationToken ct)
@@ -39,16 +41,19 @@ public class StartupService : IStartupService
             var list = new List<StartupItemModel>();
 
             // 1. HKCU Run
-            EnumerateRegistryRun(Registry.CurrentUser, RunSubKey, "Registry (Current User)", list);
+            EnumerateRegistryRun(Registry.CurrentUser, RunSubKey, StartupApprovedRunKey, "Registry (Current User)", list);
 
-            // 2. HKLM Run
-            EnumerateRegistryRun(Registry.LocalMachine, RunSubKey, "Registry (All Users)", list);
+            // 2. HKLM Run (64-bit)
+            EnumerateRegistryRun(Registry.LocalMachine, RunSubKey, StartupApprovedRunKey, "Registry (All Users)", list);
 
-            // 3. User Startup Folder
+            // 3. HKLM WOW6432Node Run (32-bit)
+            EnumerateRegistryRun(Registry.LocalMachine, Wow6432RunSubKey, StartupApprovedRun32Key, "Registry (All Users, 32-bit)", list);
+
+            // 4. User Startup Folder
             string userStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
             EnumerateStartupFolder(userStartup, "Startup Folder", list);
 
-            // 4. Common Startup Folder
+            // 5. Common Startup Folder
             string commonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
             EnumerateStartupFolder(commonStartup, "Common Startup Folder", list);
 
@@ -75,13 +80,16 @@ public class StartupService : IStartupService
                 }
 
                 bool written = false;
+                string approvedSubKey = item.SourceType.Contains("32-bit", StringComparison.OrdinalIgnoreCase)
+                    ? StartupApprovedRun32Key
+                    : StartupApprovedRunKey;
 
                 // 1. If Local Machine item, try writing to HKLM StartupApproved if elevated
                 if (item.Location.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase))
                 {
                     try
                     {
-                        using var lmKey = Registry.LocalMachine.CreateSubKey(StartupApprovedRunKey, true);
+                        using var lmKey = Registry.LocalMachine.CreateSubKey(approvedSubKey, true);
                         if (lmKey != null)
                         {
                             lmKey.SetValue(item.Name, data, RegistryValueKind.Binary);
@@ -97,7 +105,7 @@ public class StartupService : IStartupService
                 // 2. Write to HKCU StartupApproved (works in both Admin and Standard User modes)
                 try
                 {
-                    using var cuKey = Registry.CurrentUser.CreateSubKey(StartupApprovedRunKey, true);
+                    using var cuKey = Registry.CurrentUser.CreateSubKey(approvedSubKey, true);
                     if (cuKey != null)
                     {
                         cuKey.SetValue(item.Name, data, RegistryValueKind.Binary);
@@ -192,7 +200,7 @@ public class StartupService : IStartupService
         return false;
     }
 
-    private static void EnumerateRegistryRun(RegistryKey rootKey, string subKey, string sourceType, List<StartupItemModel> list)
+    private static void EnumerateRegistryRun(RegistryKey rootKey, string subKey, string approvedSubKey, string sourceType, List<StartupItemModel> list)
     {
         try
         {
@@ -200,8 +208,8 @@ public class StartupService : IStartupService
             if (key == null) return;
 
             // Read StartupApproved status from HKCU first, then HKLM
-            using var userApprovedKey = Registry.CurrentUser.OpenSubKey(StartupApprovedRunKey);
-            using var machineApprovedKey = (rootKey == Registry.LocalMachine) ? Registry.LocalMachine.OpenSubKey(StartupApprovedRunKey) : null;
+            using var userApprovedKey = Registry.CurrentUser.OpenSubKey(approvedSubKey);
+            using var machineApprovedKey = (rootKey == Registry.LocalMachine) ? Registry.LocalMachine.OpenSubKey(approvedSubKey) : null;
 
             foreach (string valueName in key.GetValueNames())
             {
