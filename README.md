@@ -6,26 +6,32 @@
 
 **Open-source, non-destructive Windows 10/11 & Windows Server maintenance utility and Sysadmin CLI.**
 
-*Transparent disk cleanup, app uninstaller, WHQL driver auditor, and headless RMM automation — with zero telemetry, zero ads, and zero registry snake oil.*
+*Built to be a trusted standard for everyday Windows users, open-source enthusiasts, and Windows Server / IT administrators — with zero telemetry, zero ads, and zero registry snake oil.*
 
 <p>
+  <a href="https://inectha.github.io/Pilgrim-Cleaner/">
+    <img src="https://img.shields.io/badge/Product%20Page-Live-4C8DF6?style=for-the-badge&labelColor=0B0F17" alt="Product Page" />
+  </a>
+  <a href="https://github.com/microsoft/winget-pkgs/pull/486301">
+    <img src="https://img.shields.io/badge/Winget-PilgrimSoftware.PilgrimCleaner-2575FC?style=for-the-badge&logo=windows&logoColor=white&labelColor=0B0F17" alt="Winget Package" />
+  </a>
   <a href="https://github.com/Inectha/Pilgrim-Cleaner/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Inectha/Pilgrim-Cleaner?style=for-the-badge&color=00E5FF&labelColor=0C1522" alt="Latest Release" />
+    <img src="https://img.shields.io/github/v/release/Inectha/Pilgrim-Cleaner?style=for-the-badge&color=0B57D0&labelColor=0B0F17" alt="Latest Release" />
   </a>
   <a href="https://github.com/Inectha/Pilgrim-Cleaner/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/Inectha/Pilgrim-Cleaner/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0C1522" alt="CI Status" />
+    <img src="https://img.shields.io/github/actions/workflow/status/Inectha/Pilgrim-Cleaner/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0B0F17" alt="CI Status" />
   </a>
-  <img src="https://img.shields.io/badge/.NET-10.0%20WPF%20%2B%20CLI-512BD4?style=for-the-badge&labelColor=0C1522" alt=".NET 10" />
-  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20%7C%20Server-0078D4?style=for-the-badge&labelColor=0C1522" alt="Windows 10/11 & Server" />
+  <img src="https://img.shields.io/badge/.NET-10.0%20WPF%20%2B%20CLI-2575FC?style=for-the-badge&labelColor=0B0F17" alt=".NET 10" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-GPLv3-00FF9D?style=for-the-badge&labelColor=0C1522" alt="GPLv3 License" />
+    <img src="https://img.shields.io/badge/License-GPLv3-81C995?style=for-the-badge&labelColor=0B0F17" alt="GPLv3 License" />
   </a>
   <a href="https://alternativeto.net/software/pilgrim-cleaner/about/">
-    <img src="https://img.shields.io/badge/AlternativeTo-Pilgrim%20Cleaner-0078D4?style=for-the-badge&logo=alternativeto&logoColor=white&labelColor=0C1522" alt="AlternativeTo" />
+    <img src="https://img.shields.io/badge/AlternativeTo-Pilgrim%20Cleaner-0B57D0?style=for-the-badge&logo=alternativeto&logoColor=white&labelColor=0B0F17" alt="AlternativeTo" />
   </a>
 </p>
 
 <p>
+  <a href="https://inectha.github.io/Pilgrim-Cleaner/"><b>Product Page</b></a> •
   <a href="#features">Features</a> •
   <a href="#screenshots">Screenshots</a> •
   <a href="#sysadmin-cli-pilgrimexe">Sysadmin CLI</a> •
@@ -64,9 +70,10 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
 
 - **No Registry Cleaning:** The Windows Registry is a structured system database. "Cleaning" it offers zero measurable performance gain and risks breaking installed software.
 - **No Artificial RAM Flushing:** Calling `EmptyWorkingSet` only makes Task Manager numbers look smaller while forcing Windows to dump active data to the page file. Pilgrim Cleaner reports real memory metrics without touching the working set.
-- **Mandatory 24-Hour Age Buffer:** Temporary files created or modified within the last 24 hours are automatically protected so active installers, downloads, and running apps are never disrupted.
-- **Junction & Symlink Protection:** File enumeration and deletion refuse reparse points and verify real target locations before removing anything — safe to run elevated or as `SYSTEM`.
+- **Mandatory 24-Hour Age Buffer:** Temporary files modified within the last 24 hours are automatically protected so active installers, downloads, and running apps are never disrupted.
+- **Junction & Symlink Protection:** Core file enumeration and deletion refuse untrusted reparse points and verify real target locations before removing anything — designed for elevated and `SYSTEM` execution.
 - **Native OS APIs Only:** Uses `Shell32` for the Recycle Bin (refusing network/USB drives), `WUApiLib` for WHQL driver checks, and `schtasks.exe` for scheduled audits. Locked files are skipped gracefully.
+- **Transparent Update Check:** On startup, the desktop GUI performs one read-only call to `api.github.com` to check for a newer GitHub Release (verified with `SHA256SUMS.txt` before execution). Zero user data or analytics are collected.
 
 ---
 
@@ -96,7 +103,7 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
 </table>
 
 <details>
-<summary><b>📸 View More Screenshots (Privacy, Action Terminal, Automation, Built-in Manual & About)</b></summary>
+<summary><b>View More Screenshots (Privacy, Action Terminal, Automation, Built-in Manual & About)</b></summary>
 <br />
 <table>
   <tr>
@@ -122,7 +129,7 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
   <tr>
     <td colspan="2" align="center">
       <img src="docs/screenshots/about.png" alt="About Pilgrim Cleaner & Enterprise Safety Manifesto" width="60%" />
-      <br /><sub><b>About Pilgrim</b> — Enterprise Safety Manifesto, version check & GPLv3 license</sub>
+      <br /><sub><b>About Pilgrim</b> — Non-destructive safety manifesto, update check & GPLv3 license</sub>
     </td>
   </tr>
 </table>
@@ -135,22 +142,25 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
 | Module | What it does |
 | :--- | :--- |
 | **Dashboard & Storage Health Audit** | Real-time asynchronous scan with a custom vector donut gauge and protected-file guardrail counters. |
-| **Storage Cleaning Modules** | System Temp (`%TEMP%`, `Windows\Temp`), Crash Dumps & WER, non-destructive Browser Caches (Chrome/Edge — excludes cookies, passwords & history), Recycle Bin, Delivery Optimization, Developer Caches (NPM, NuGet, Cargo, Pip, Gradle, Rust), Thumbnail Cache, and rotated **IIS / CBS Server Logs**. |
+| **Storage Cleaning Modules** | System Temp (`%TEMP%`, `Windows\Temp`), Crash Dumps & WER, non-destructive Browser Caches (Chrome/Edge — excludes cookies, passwords & history), Recycle Bin, Delivery Optimization, Developer Caches (NPM, pnpm, NuGet, Cargo, Pip, Rust), DISM WinSxS Component Store, and rotated **IIS / CBS Server Logs**. |
 | **Space Lens** | Indexes user libraries (Downloads, Documents, Videos, Desktop) with category, size (`>50 MB`–`>500 MB`), and age filters. Deletes via Recycle Bin. |
 | **Duplicate Finder** | Two-tier matching (exact size → 4 KB prefix hash → full SHA-256) with smart `[Original (Keep)]` protection and Recycle Bin removal. |
 | **Application Manager & Residue Hunter** | Lists 64/32-bit Win32 and Appx/MSIX apps, protects system components, supports quiet uninstalls, and scans `%APPDATA%` / `%LOCALAPPDATA%` for leftovers. |
 | **Hardware & WHQL Driver Health** | Verifies signatures via `Win32_PnPSignedDriver` and checks updates exclusively via the Microsoft Windows Update API (`WUApiLib`). |
 | **Startup Manager** | Reversible enable/disable using Windows Task Manager's official `StartupApproved` bitmask (`0x02` / `0x03`). Zero deleted keys. |
-| **System Telemetry & Vitals** | Accurate CPU (`GetSystemTimes`), RAM (`GlobalMemoryStatusEx`), GPU, and partition metrics. |
+| **System Telemetry & Vitals** | CPU (`GetSystemTimes`), RAM (`GlobalMemoryStatusEx`), GPU, and partition metrics. |
 | **Privacy & Activity Footprint** | Audits Recent Items, Jump Lists, Explorer Run MRU, and Clipboard with an expandable inspection drawer. |
-| **Scheduled Automation** | Registers a native Windows Task Scheduler job (`--silent-audit`) that finishes in <3 seconds, fires a toast if thresholds are exceeded, and exits. |
+| **Scheduled Automation** | Registers a native Windows Task Scheduler job (`--silent-audit`) with toast notifications — zero persistent background daemon. |
+| **In-App Updater** | Checks GitHub Releases on startup and verifies `PilgrimCleanerSetup.exe` against `SHA256SUMS.txt` before executing a silent upgrade and relaunch. |
 | **Built-In User Manual** | 13 searchable offline chapters covering safety rules, architecture, CLI usage, and FAQ. |
 
 ---
 
 ## Sysadmin CLI (`pilgrim.exe`)
 
-Pilgrim Cleaner ships with a native headless console binary (`pilgrim.exe`) sharing the same safe module engine — built for PowerShell, SSH, WinRM, Microsoft Intune, SCCM, and RMM platforms (NinjaOne, Datto, Atera).
+Pilgrim Cleaner ships with a native headless console binary (`pilgrim.exe`) sharing the same module engine — built for PowerShell, SSH, WinRM, Microsoft Intune, SCCM, and RMM platforms (NinjaOne, Datto, Atera).
+
+Commands: `audit`, `clean`, `status`, `modules`, `duplicates`, `spacelens`, `startup`, `drivers`, and `man`.
 
 | Profile | Description |
 | :--- | :--- |
@@ -171,7 +181,8 @@ if ($audit.totalRecoverableBytes -gt 5GB) {
 # Multi-user RDS / Citrix / AVD cleanup across all C:\Users\* profiles
 pilgrim clean --profile rds --force --event-log
 
-# Built-in offline terminal manual (overview, profiles, security, automation, exitcodes)
+# Built-in offline terminal manual:
+# overview, profiles, security, automation, exitcodes, duplicates, spacelens, tools
 pilgrim man
 pilgrim man automation
 ```
@@ -184,26 +195,14 @@ pilgrim man automation
 
 ## Installation
 
-Requires the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0).
+Requires the [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). Winget installs it automatically.
 
-### 1. Setup Wizard (Recommended)
-Download **`PilgrimCleanerSetup.exe`** from [GitHub Releases](https://github.com/Inectha/Pilgrim-Cleaner/releases/latest).
-- Installs machine-wide to `C:\Program Files\Pilgrim Cleaner` (AppLocker & WDAC compliant) and adds `pilgrim.exe` to the system `PATH`.
-- Unattended deploy (RMM / Intune):
-  ```powershell
-  .\PilgrimCleanerSetup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-  ```
-
-### 2. Winget
 ```powershell
+# Recommended: Live on Winget (merged in microsoft/winget-pkgs#486301)
 winget install PilgrimSoftware.PilgrimCleaner
 ```
-*(Automatically installs the .NET 10 Desktop Runtime dependency. Initial submission PR: [microsoft/winget-pkgs#486301](https://github.com/microsoft/winget-pkgs/pull/486301).)*
 
-### 3. Portable ZIP
-Download **`PilgrimCleaner-v<version>-Windows-x64.zip`**, extract it, and run `PilgrimCleaner.exe` (GUI) or `pilgrim.exe` (CLI). Every release includes `SHA256SUMS.txt` for integrity verification.
-
-See [**INSTALL.md**](INSTALL.md) for full workstation and Windows Server deployment details.
+For the **Setup Wizard** (`PilgrimCleanerSetup.exe`), **unattended Intune/RMM deployment**, **Portable ZIP**, and `SHA256SUMS.txt` verification, see [**INSTALL.md**](INSTALL.md) or visit the [**Product Page**](https://inectha.github.io/Pilgrim-Cleaner/#download).
 
 ---
 
@@ -215,8 +214,7 @@ See [**INSTALL.md**](INSTALL.md) for full workstation and Windows Server deploym
 git clone https://github.com/Inectha/Pilgrim-Cleaner.git
 cd Pilgrim-Cleaner
 
-dotnet build PilgrimCleaner.csproj
-dotnet build cli/PilgrimCli.csproj
+dotnet build PilgrimCleaner.slnx
 dotnet run --project Tests/PilgrimCleaner.Tests.csproj
 ```
 
@@ -225,7 +223,7 @@ dotnet run --project Tests/PilgrimCleaner.Tests.csproj
 ## Tech Stack
 
 - **Runtime:** .NET 10.0 (`net10.0-windows`)
-- **GUI:** WPF with `WPF-UI 4.3.0` (Fluent Design 2, Mica / Acrylic frosted glass)
+- **GUI:** WPF with `WPF-UI 4.3.0` (Material 3 Cobalt + Windows 11 Acrylic frosted glass)
 - **CLI:** Native console companion (`cli/PilgrimCli.csproj`)
 - **Architecture:** MVVM with `CommunityToolkit.Mvvm 8.4.2`, service interfaces, nullable reference types
 - **Interop:** Direct P/Invoke (`Shell32`, `Kernel32`, `Advapi32`) and COM (`WUApiLib`)
@@ -236,10 +234,11 @@ dotnet run --project Tests/PilgrimCleaner.Tests.csproj
 
 | Document | Description |
 | :--- | :--- |
+| [**Product Page**](https://inectha.github.io/Pilgrim-Cleaner/) | Live GitHub Pages showcase, interactive screenshots & Winget quick-copy |
 | [**INSTALL.md**](INSTALL.md) | Workstation, Windows Server, and unattended deployment guide |
 | [**CHANGELOG.md**](CHANGELOG.md) | Version history and release notes |
 | [**CONTRIBUTING.md**](CONTRIBUTING.md) | Developer setup, safety rules, and PR guidelines |
-| [**SECURITY.md**](SECURITY.md) | Supported versions and private vulnerability disclosure |
+| [**SECURITY.md**](SECURITY.md) | Supported versions, private vulnerability reporting & Code Signing Policy |
 | [**AGENTS.md**](AGENTS.md) | Single-source engineering & security rules for humans and AI agents |
 
 ---

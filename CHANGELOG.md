@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **GitHub Product Page & README (`docs/`, `README.md`):**
+  - Harmonized the GitHub Pages site (`docs/styles.css`, `docs/index.html`), `README.md` badges, and `CONTRIBUTING.md` to the **Material 3 Cobalt + Acrylic** palette (`#0B57D0`, `#2575FC`, `#4C8DF6`, `#A8C7FA`, `#81C995`).
+  - Promoted live Winget installation (`winget install PilgrimSoftware.PilgrimCleaner`, merged in `microsoft/winget-pkgs#486301`), added clickable Product Page and Winget badges to `README.md`, and corrected module descriptions to match the codebase (`DISM WinSxS`, `pnpm`, In-App Updater, full CLI command list).
+  - Optimized `docs/assets/icon.png` (128×128, 22 KB), added a 1200×630 Material 3 Cobalt social preview (`docs/assets/social-preview.png`), improved SEO/OpenGraph metadata, fixed the silent-flag copy mismatch, and enhanced keyboard/accessibility support.
+  - Documented the desktop GUI's transparent startup update check against `api.github.com`.
+- **Repository Hygiene & Tooling:**
+  - Added `PilgrimCleaner.slnx` solution file, updated `dotnet.cmd` to prefer `PATH`/`DOTNET_ROOT`, excluded `docs/` and `.agents/` in `PilgrimCleaner.csproj`, tightened `.gitignore` and `.gitattributes`, and removed unused `Run-Pilgrim.bat` and ~1.5 MB of unreferenced PNG assets (`PilgrimEmblemFull.png`, `PilgrimText.png`).
+  - Updated `installer/PilgrimCleaner.iss` to require `/DMyAppVersion` explicitly and refreshed `winget/*.yaml` template placeholders (no hardcoded real hashes).
+- **Documentation & Governance:**
+  - Updated `SECURITY.md` supported versions (`1.2.x` only) and added a public **Code Signing Policy** aligned with SignPath Foundation OSS requirements.
+  - Updated `INSTALL.md`, `CONTRIBUTING.md`, issue/PR templates, and added `.github/release.yml`, `.github/CODEOWNERS`, and `.github/dependabot.yml`.
+
+### Security
+- **CI/CD & Supply-Chain Hardening (`.github/workflows/`):**
+  - SHA-pinned all GitHub Actions, isolated `contents: write` into a dedicated `release` job, enforced strict semver validation on `v*` release tags, passed dynamic values via `env:`, added `-warnaserror` and `concurrency:` to `ci.yml`, added read-only CLI smoke checks (`--version`, `modules --json`, `clean --json` exit 4 guardrail), and enabled SLSA Build Provenance attestations (`actions/attest@v4`) for tagged releases.
+
+---
+
 ## [1.2.3] — 2026-11-14
 
 ### Changed
