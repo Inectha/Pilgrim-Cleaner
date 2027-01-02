@@ -37,13 +37,13 @@ internal static class AuditCleanCommands
 
         if (engineOptions.AllProfiles && !NativeMethods.IsRunningAsAdministrator())
         {
-            CliOutput.WriteCliError(opts.Json, "Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", 3, opts.UseColor);
+            CliOutput.WriteCliError(opts.Json, "Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", 3, opts.UseColor, opts.SchemaVersion, "audit");
             return 3;
         }
 
         if (!CliOptionsParser.ConfigureModules(engine, opts, engineOptions, out string? modError, policy))
         {
-            CliOutput.WriteCliError(opts.Json, modError!, 4, opts.UseColor);
+            CliOutput.WriteCliError(opts.Json, modError!, 4, opts.UseColor, opts.SchemaVersion, "audit");
             return 4;
         }
 
@@ -130,6 +130,31 @@ internal static class AuditCleanCommands
                     protectedFiles = m.SkippedCount
                 })
             };
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write(
+                    "audit",
+                    thresholdExceeded ? "threshold_exceeded" : "ok",
+                    exitCode,
+                    new
+                    {
+                        profile = engineOptions.Profile.ToString(),
+                        allProfiles = engineOptions.AllProfiles,
+                        targetProfilesCount = UserProfileResolver.GetTargetUserProfiles(engineOptions.AllProfiles).Count,
+                        ageSafetyBufferHours = engineOptions.AgeSafetyBuffer.TotalHours,
+                        elapsedSeconds = Math.Round(sw.Elapsed.TotalSeconds, 2),
+                        totalRecoverableBytes,
+                        formattedRecoverableBytes = CleanItemModel.FormatBytes(totalRecoverableBytes),
+                        totalRecoverableFiles,
+                        totalProtectedBytes,
+                        formattedProtectedBytes = CleanItemModel.FormatBytes(totalProtectedBytes),
+                        totalProtectedFiles,
+                        thresholdExceeded,
+                        modules = payload.modules
+                    },
+                    policyEnforced: policy.PolicyEnforced);
+                return exitCode;
+            }
             Console.WriteLine(JsonSerializer.Serialize(payload, CliOutput.JsonOptions));
             return exitCode;
         }
@@ -153,13 +178,13 @@ internal static class AuditCleanCommands
 
         if (engineOptions.AllProfiles && !NativeMethods.IsRunningAsAdministrator())
         {
-            CliOutput.WriteCliError(opts.Json, "Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", 3, opts.UseColor);
+            CliOutput.WriteCliError(opts.Json, "Elevation Required: '--all-profiles' requires running from an elevated Administrator or SYSTEM shell.", 3, opts.UseColor, opts.SchemaVersion, "clean");
             return 3;
         }
 
         if (!CliOptionsParser.ConfigureModules(engine, opts, engineOptions, out string? modError, policy))
         {
-            CliOutput.WriteCliError(opts.Json, modError!, 4, opts.UseColor);
+            CliOutput.WriteCliError(opts.Json, modError!, 4, opts.UseColor, opts.SchemaVersion, "clean");
             return 4;
         }
 
@@ -173,17 +198,9 @@ internal static class AuditCleanCommands
                 {
                     if (opts.Json)
                     {
-                        Console.WriteLine(JsonSerializer.Serialize(new
+                        var skipData = new
                         {
-                            schemaVersion = Program.JsonSchemaVersion,
-                            command = "clean",
-                            version = Program.CliVersion,
-                            policyEnforced = policy.PolicyEnforced,
-                            computerName = Environment.MachineName,
-                            userName = Environment.UserName,
-                            isAdministrator = NativeMethods.IsRunningAsAdministrator(),
                             dryRun = engineOptions.DryRun,
-                            status = "skipped_free_space",
                             skippedDueToFreeSpace = true,
                             availableFreeGb = Math.Round(availableFreeGb, 2),
                             minFreeGbThreshold = opts.MinFreeGb.Value,
@@ -196,9 +213,41 @@ internal static class AuditCleanCommands
                             totalSkippedLockedFiles = 0,
                             totalProtectedFiles = 0,
                             totalFailedFiles = 0,
-                            exitCode = 0,
                             modules = Array.Empty<object>()
-                        }, CliOutput.JsonOptions));
+                        };
+                        if (opts.SchemaVersion == SchemaV2.Version)
+                        {
+                            SchemaV2.Write("clean", "skipped_free_space", 0, skipData, policyEnforced: policy.PolicyEnforced);
+                        }
+                        else
+                        {
+                            Console.WriteLine(JsonSerializer.Serialize(new
+                            {
+                                schemaVersion = Program.JsonSchemaVersion,
+                                command = "clean",
+                                version = Program.CliVersion,
+                                policyEnforced = policy.PolicyEnforced,
+                                computerName = Environment.MachineName,
+                                userName = Environment.UserName,
+                                isAdministrator = NativeMethods.IsRunningAsAdministrator(),
+                                dryRun = engineOptions.DryRun,
+                                status = "skipped_free_space",
+                                skippedDueToFreeSpace = true,
+                                availableFreeGb = Math.Round(availableFreeGb, 2),
+                                minFreeGbThreshold = opts.MinFreeGb.Value,
+                                profile = engineOptions.Profile.ToString(),
+                                allProfiles = engineOptions.AllProfiles,
+                                elapsedSeconds = 0.0,
+                                totalCleanedBytes = 0L,
+                                formattedCleanedBytes = "0 B",
+                                totalCleanedFiles = 0,
+                                totalSkippedLockedFiles = 0,
+                                totalProtectedFiles = 0,
+                                totalFailedFiles = 0,
+                                exitCode = 0,
+                                modules = Array.Empty<object>()
+                            }, CliOutput.JsonOptions));
+                        }
                     }
                     else
                     {
@@ -291,7 +340,32 @@ internal static class AuditCleanCommands
                         elapsedMs = 0.0
                     })
                 };
-                Console.WriteLine(JsonSerializer.Serialize(emptyPayload, CliOutput.JsonOptions));
+                if (opts.SchemaVersion == SchemaV2.Version)
+                {
+                    SchemaV2.Write(
+                        "clean",
+                        "clean",
+                        0,
+                        new
+                        {
+                            dryRun = engineOptions.DryRun,
+                            profile = engineOptions.Profile.ToString(),
+                            allProfiles = engineOptions.AllProfiles,
+                            elapsedSeconds = Math.Round(sw.Elapsed.TotalSeconds, 2),
+                            totalCleanedBytes = 0L,
+                            formattedCleanedBytes = "0 B",
+                            totalCleanedFiles = 0,
+                            totalSkippedLockedFiles = 0,
+                            totalProtectedFiles,
+                            totalFailedFiles = 0,
+                            modules = emptyPayload.modules
+                        },
+                        policyEnforced: policy.PolicyEnforced);
+                }
+                else
+                {
+                    Console.WriteLine(JsonSerializer.Serialize(emptyPayload, CliOutput.JsonOptions));
+                }
             }
             else
             {
@@ -306,7 +380,7 @@ internal static class AuditCleanCommands
         {
             if (Console.IsInputRedirected || opts.Json)
             {
-                CliOutput.WriteCliError(opts.Json, "Unattended or --json session detected without '--force' (-y) or '--dry-run'. Aborting to prevent unintended deletion.", 4, opts.UseColor);
+                CliOutput.WriteCliError(opts.Json, "Unattended or --json session detected without '--force' (-y) or '--dry-run'. Aborting to prevent unintended deletion.", 4, opts.UseColor, opts.SchemaVersion, "clean");
                 return 4;
             }
 
@@ -391,6 +465,29 @@ internal static class AuditCleanCommands
                     elapsedMs = Math.Round(r.Elapsed.TotalMilliseconds, 0)
                 })
             };
+            if (opts.SchemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write(
+                    "clean",
+                    "ok",
+                    exitCode,
+                    new
+                    {
+                        dryRun = engineOptions.DryRun,
+                        profile = engineOptions.Profile.ToString(),
+                        allProfiles = engineOptions.AllProfiles,
+                        elapsedSeconds = Math.Round(sw.Elapsed.TotalSeconds, 2),
+                        totalCleanedBytes,
+                        formattedCleanedBytes = CleanItemModel.FormatBytes(totalCleanedBytes),
+                        totalCleanedFiles,
+                        totalSkippedLockedFiles = totalSkippedLocked,
+                        totalProtectedFiles,
+                        totalFailedFiles = totalFailed,
+                        modules = payload.modules
+                    },
+                    policyEnforced: policy.PolicyEnforced);
+                return exitCode;
+            }
             Console.WriteLine(JsonSerializer.Serialize(payload, CliOutput.JsonOptions));
             return exitCode;
         }

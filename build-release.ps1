@@ -74,8 +74,11 @@ if ($Stage -in "All", "PublishOnly") {
     foreach ($required in "pilgrim.exe", "PilgrimCleaner.Core.dll", "System.Diagnostics.EventLog.dll") {
         if (-not (Test-Path (Join-Path $CliDir $required))) { throw "$required missing from CLI-only publish output" }
     }
-    foreach ($required in "System.Diagnostics.EventLog.dll") {
+    foreach ($required in "System.Diagnostics.EventLog.dll", "nl\PilgrimCleaner.resources.dll") {
         if (-not (Test-Path (Join-Path $AppDir $required))) { throw "$required missing from combined publish output" }
+    }
+    if (Test-Path (Join-Path $CliDir "nl")) {
+        throw "Unexpected Dutch satellite resource folder leaked into CLI-only bundle!"
     }
     foreach ($forbidden in "PilgrimCleaner.exe", "Wpf.Ui.dll", "PresentationFramework.dll") {
         if (Test-Path (Join-Path $CliDir $forbidden)) { throw "WPF dependency '$forbidden' leaked into CLI-only bundle!" }
@@ -121,6 +124,7 @@ if ($Stage -in "All", "PackageOnly") {
             (Join-Path $AppDir "pilgrim.exe"),
             (Join-Path $AppDir "pilgrim.dll"),
             (Join-Path $AppDir "PilgrimCleaner.Core.dll"),
+            (Join-Path $AppDir "nl\PilgrimCleaner.resources.dll"),
             (Join-Path $CliDir "pilgrim.exe"),
             (Join-Path $CliDir "pilgrim.dll"),
             (Join-Path $CliDir "PilgrimCleaner.Core.dll")

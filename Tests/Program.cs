@@ -95,6 +95,8 @@ public class Program
         await RunTest("Ring 3 UI: CobaltTheme & All 14 Modular Views Verified", UiDocsAndGuardrailTests.TestMainWindowAndViewsXamlLoad);
         await RunTest("Ring 4A Security: WinVerifyTrust Handle & Publisher Pin", SecurityAndInteropTests.TestAuthenticodeVerifierContracts);
         await RunTest("Ring 4A A11y: Contrast, Focus Rings & DonutGauge Peer", UiDocsAndGuardrailTests.TestAccessibilityGuardrails);
+        await RunTest("Ring 4A i18n: .resx Parity, Prefs Junction & CLI EN Isolation", UiDocsAndGuardrailTests.TestLocalizationParityAndCliCultureIsolation);
+        await RunTest("Ring 4A CLI v2: Schema Envelope, Policy Show & --limit", CliAndPolicyTests.TestCliSchemaV2AndPolicyCommand);
 
         Console.WriteLine();
         Console.WriteLine("---------------------------------------------------------------");

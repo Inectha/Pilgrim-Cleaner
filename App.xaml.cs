@@ -66,6 +66,7 @@ public partial class App : Application
         };
 
         ApplicationThemeManager.Apply(ApplicationTheme.Dark);
+        Localization.LocalizationManager.Instance.ApplyLanguage(new Services.UserPreferencesService().LoadLanguage());
 
         if (e.Args.Contains("--silent-audit"))
         {

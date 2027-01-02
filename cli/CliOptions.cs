@@ -49,6 +49,8 @@ internal sealed class CliOptions
     public double MinSizeMb { get; set; } = 50.0;
     public bool CheckWhql { get; set; }
     public bool NoStore { get; set; }
+    public int SchemaVersion { get; set; } = 1;
+    public int? Limit { get; set; }
     public double? TimeoutSeconds { get; set; }
     public double? MinFreeGb { get; set; }
 }
@@ -261,6 +263,24 @@ internal static class CliOptionsParser
                     options.NoStore = true;
                     break;
 
+                case "--schema-version":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int schemaVer) || schemaVer is not (1 or 2))
+                    {
+                        error = "Invalid value for --schema-version. Expected 1 or 2.";
+                        return false;
+                    }
+                    options.SchemaVersion = schemaVer;
+                    break;
+
+                case "--limit":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit) || limit <= 0)
+                    {
+                        error = "Invalid value for --limit. Expected a positive integer (e.g. 50).";
+                        return false;
+                    }
+                    options.Limit = limit;
+                    break;
+
                 case "--timeout":
                     if (!TryParsePositiveFinite(args, ref i, out double timeoutSec))
                     {
@@ -280,6 +300,10 @@ internal static class CliOptionsParser
                     break;
 
                 default:
+                    if (options.Command == "policy" && lower == "show")
+                    {
+                        break;
+                    }
                     if (!arg.StartsWith('-') && Directory.Exists(arg))
                     {
                         options.TargetPaths.Add(arg);

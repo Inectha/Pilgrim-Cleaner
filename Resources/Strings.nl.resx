@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Section_Storage" xml:space="preserve"><value>OPSLAG &amp; SCHOONMAKEN</value></data>
+  <data name="Nav_Section_System" xml:space="preserve"><value>SYSTEEMBEHEER</value></data>
+  <data name="Nav_Section_Vitals" xml:space="preserve"><value>STATUS &amp; PRIVACY</value></data>
+  <data name="Nav_Section_Diagnostics" xml:space="preserve"><value>DIAGNOSTIEK &amp; INSTELLINGEN</value></data>
+  <data name="Nav_Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Nav_Modules" xml:space="preserve"><value>Opslagmodules</value></data>
+  <data name="Nav_SpaceLens" xml:space="preserve"><value>Space Lens</value></data>
+  <data name="Nav_Duplicates" xml:space="preserve"><value>Duplicaten</value></data>
+  <data name="Nav_Applications" xml:space="preserve"><value>Applicaties</value></data>
+  <data name="Nav_Drivers" xml:space="preserve"><value>Driverstatus</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>Opstartbeheer</value></data>
+  <data name="Nav_Telemetry" xml:space="preserve"><value>Systeemstatus</value></data>
+  <data name="Nav_Privacy" xml:space="preserve"><value>Privacyschild</value></data>
+  <data name="Nav_Terminal" xml:space="preserve"><value>Actieterminal</value></data>
+  <data name="Nav_Scheduler" xml:space="preserve"><value>Automatisering</value></data>
+  <data name="Nav_Help" xml:space="preserve"><value>Handleiding &amp; Hulp</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Instellingen &amp; Beleid</value></data>
+  <data name="Nav_About" xml:space="preserve"><value>Over Pilgrim</value></data>
+  <data name="Console_LiveStatus" xml:space="preserve"><value>LIVE CONSOLESTATUS:</value></data>
+  <data name="Console_ToggleTooltip" xml:space="preserve"><value>Logpaneel tonen of verbergen</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Instellingen &amp; Organisatiebeleid</value></data>
+  <data name="Settings_Subtitle" xml:space="preserve"><value>Alleen-lezen overzicht van HKLM Group Policy / MDM-regels, machine-uitsluitingen, interfacetaal en updateverificatie.</value></data>
+  <data name="Settings_RefreshPolicy" xml:space="preserve"><value>Beleid vernieuwen</value></data>
+  <data name="Settings_Language_Title" xml:space="preserve"><value>Interfacetaal</value></data>
+  <data name="Settings_Language_Hint" xml:space="preserve"><value>Wordt direct toegepast op de GUI en Handleiding. De CLI, JSON en Event Log blijven altijd Engels (InvariantCulture).</value></data>
+  <data name="Settings_Language_Auto" xml:space="preserve"><value>Automatisch (Systeem)</value></data>
+  <data name="Settings_Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_Language_Dutch" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Settings_Policy_Title" xml:space="preserve"><value>Organisatiebeleid (alleen HKLM)</value></data>
+  <data name="Settings_Policy_EnforcedProfile" xml:space="preserve"><value>Afgedwongen profiel</value></data>
+  <data name="Settings_Policy_MinAge" xml:space="preserve"><value>Minimale leeftijd temp-bestanden</value></data>
+  <data name="Settings_Policy_UpdateChecks" xml:space="preserve"><value>In-app updatecontroles</value></data>
+  <data name="Settings_Policy_DisabledModules" xml:space="preserve"><value>Vergrendelde / uitgeschakelde modules</value></data>
+  <data name="Settings_Exclusions_Title" xml:space="preserve"><value>Machine-uitsluitingen (alleen-lezen)</value></data>
+  <data name="Settings_Exclusions_Hint" xml:space="preserve"><value>Uit veiligheidsoverwegingen worden HKCU- en AppData-uitsluitingen nooit gelezen. Bewerk het bestand vanuit een verhoogde Administrator-shell.</value></data>
+  <data name="Settings_Updates_Title" xml:space="preserve"><value>Updates &amp; Runtime</value></data>
+  <data name="Settings_Updates_Check" xml:space="preserve"><value>Controleren op updates</value></data>
+  <data name="Settings_Updates_VersionLabel" xml:space="preserve"><value>Versie: </value></data>
+  <data name="Settings_Updates_ContextLabel" xml:space="preserve"><value>Context: </value></data>
+  <data name="Settings_Guardrails_Title" xml:space="preserve"><value>Harde veiligheidsregels</value></data>
+  <data name="Settings_Guardrails_Item1" xml:space="preserve"><value>• Geen registry-opschoning — verwijdert nooit registersleutels</value></data>
+  <data name="Settings_Guardrails_Item2" xml:space="preserve"><value>• Geen RAM-flushing — behoudt de Windows-bestandscache</value></data>
+  <data name="Settings_Guardrails_Item3" xml:space="preserve"><value>• 24-uurs veiligheidsbuffer voor temp- en browsercaches</value></data>
+  <data name="Settings_Guardrails_Item4" xml:space="preserve"><value>• NTFS junction/symlink-bescherming via SafeFileOps</value></data>
+  <data name="Settings_Guardrails_Item5" xml:space="preserve"><value>• Prullenbak weigert netwerk- en USB-stations</value></data>
+  <data name="Status_FormatVersion" xml:space="preserve"><value>Je gebruikt Pilgrim Cleaner v{0}.</value></data>
+  <data name="Help_Cat_getting_started" xml:space="preserve"><value>Aan de slag</value></data>
+  <data name="Help_Cat_safety" xml:space="preserve"><value>Veiligheid &amp; Beleid</value></data>
+  <data name="Help_Cat_storage" xml:space="preserve"><value>Opslag &amp; Schoonmaken</value></data>
+  <data name="Help_Cat_system" xml:space="preserve"><value>Systeembeheer</value></data>
+  <data name="Help_Cat_vitals" xml:space="preserve"><value>Status &amp; Privacy</value></data>
+  <data name="Help_getting_started_Title" xml:space="preserve"><value>1. Introductie &amp; Snelstartgids</value></data>
+  <data name="Help_getting_started_Summary" xml:space="preserve"><value>Overzicht van Pilgrim Cleaner, de 3-fasen veilige onderhoudsworkflow en toetsenbordnavigatie.</value></data>
+  <data name="Help_getting_started_Keywords" xml:space="preserve"><value>snelstart, uitleg, toetsenbord, toegankelijkheid</value></data>
+  <data name="Help_safety_manifesto_Title" xml:space="preserve"><value>2. Het Enterprise Veiligheidsmanifest</value></data>
+  <data name="Help_safety_manifesto_Summary" xml:space="preserve"><value>Waarom Pilgrim Cleaner nooit het register aanpast, nooit RAM leegt en een 24-uurs buffer hanteert.</value></data>
+  <data name="Help_safety_manifesto_Keywords" xml:space="preserve"><value>veiligheid, register, 24u, buffer, beleid</value></data>
+  <data name="Help_storage_modules_Title" xml:space="preserve"><value>3. Opslagmodules &amp; Veilige Opschoonregels</value></data>
+  <data name="Help_storage_modules_Summary" xml:space="preserve"><value>Uitleg van de 8 kernmodules, van tijdelijke bestanden en browsercaches tot serverlogs en DISM WinSxS.</value></data>
+  <data name="Help_storage_modules_Keywords" xml:space="preserve"><value>modules, tijdelijk, browser, opschonen, dism, winsxs</value></data>
+  <data name="Help_space_lens_Title" xml:space="preserve"><value>4. Space Lens: Grote &amp; Oude Bestanden</value></data>
+  <data name="Help_space_lens_Summary" xml:space="preserve"><value>Vind en verwijder grote archieven, media en vergeten downloads veilig via de prullenbak.</value></data>
+  <data name="Help_space_lens_Keywords" xml:space="preserve"><value>grote bestanden, archieven, downloads, oud</value></data>
+  <data name="Help_duplicate_finder_Title" xml:space="preserve"><value>5. Duplicatenzoeker &amp; SHA-256 Engine</value></data>
+  <data name="Help_duplicate_finder_Summary" xml:space="preserve"><value>Identificeer byte-identieke dubbele bestanden met cryptografische SHA-256-precisie.</value></data>
+  <data name="Help_duplicate_finder_Keywords" xml:space="preserve"><value>duplicaten, dubbel, sha256, kopieën</value></data>
+  <data name="Help_app_manager_Title" xml:space="preserve"><value>6. Applicatiebeheer &amp; Restbestanden</value></data>
+  <data name="Help_app_manager_Summary" xml:space="preserve"><value>Bekijk Win32-software en Windows Store Apps (AppX), deïnstalleer stil en ruim restmappen veilig op.</value></data>
+  <data name="Help_app_manager_Keywords" xml:space="preserve"><value>applicaties, verwijderen, win32, appx, restbestanden</value></data>
+  <data name="Help_driver_health_Title" xml:space="preserve"><value>7. Driverstatus &amp; Gecertificeerde WHQL-Updates</value></data>
+  <data name="Help_driver_health_Summary" xml:space="preserve"><value>Inventariseer geïnstalleerde drivers en controleer officiële Microsoft WHQL-updates via Windows Update.</value></data>
+  <data name="Help_driver_health_Keywords" xml:space="preserve"><value>drivers, stuurprogramma, whql, hardware</value></data>
+  <data name="Help_startup_accelerator_Title" xml:space="preserve"><value>8. Opstartbeheer (StartupApproved)</value></data>
+  <data name="Help_startup_accelerator_Summary" xml:space="preserve"><value>Versnel Windows-opstarttijden veilig met native StartupApproved-bitmasks zonder registersleutels te verwijderen.</value></data>
+  <data name="Help_startup_accelerator_Keywords" xml:space="preserve"><value>opstarten, boot, versnellen, startupapproved</value></data>
+  <data name="Help_system_vitals_Title" xml:space="preserve"><value>9. Systeemstatus &amp; Hardware-integriteit</value></data>
+  <data name="Help_system_vitals_Summary" xml:space="preserve"><value>Realtime CPU-, RAM-, schijf- en batterijgezondheid in één overzicht.</value></data>
+  <data name="Help_system_vitals_Keywords" xml:space="preserve"><value>status, geheugen, schijven, batterij, hardware</value></data>
+  <data name="Help_privacy_shield_Title" xml:space="preserve"><value>10. Privacyschild &amp; Voetafdrukken</value></data>
+  <data name="Help_privacy_shield_Summary" xml:space="preserve"><value>Inspecteer en wis Recente documenten, Jump Lists, Explorer-geschiedenis en het klembord.</value></data>
+  <data name="Help_privacy_shield_Keywords" xml:space="preserve"><value>privacy, recent, geschiedenis, klembord</value></data>
+  <data name="Help_automation_scheduler_Title" xml:space="preserve"><value>11. Automatisering &amp; Windows 11 Meldingen</value></data>
+  <data name="Help_automation_scheduler_Summary" xml:space="preserve"><value>Plan dagelijkse of wekelijkse onderhoudsaudits in Windows Task Scheduler met meldingen.</value></data>
+  <data name="Help_automation_scheduler_Keywords" xml:space="preserve"><value>automatisering, taakplanner, meldingen, schema</value></data>
+  <data name="Help_terminal_and_license_Title" xml:space="preserve"><value>12. Actieterminal, Logs &amp; Open-Source Licentie</value></data>
+  <data name="Help_terminal_and_license_Summary" xml:space="preserve"><value>Live operationele logstroom, forensische actielogs en de GNU General Public License v3.</value></data>
+  <data name="Help_terminal_and_license_Keywords" xml:space="preserve"><value>terminal, logboek, licentie, gpl</value></data>
+  <data name="Help_sysadmin_cli_guide_Title" xml:space="preserve"><value>13. Sysadmin CLI (pilgrim.exe) &amp; Windows Server-gids</value></data>
+  <data name="Help_sysadmin_cli_guide_Summary" xml:space="preserve"><value>Headless CLI, Server- en RDS-profielen, JSON-pipelines, Event Log en EDR/AppLocker-veiligheid.</value></data>
+  <data name="Help_sysadmin_cli_guide_Keywords" xml:space="preserve"><value>cli, beheerder, server, rds, json, powershell</value></data>
+  <data name="Help_settings_policy_Title" xml:space="preserve"><value>14. Instellingen, Organisatiebeleid &amp; Uitsluitingen</value></data>
+  <data name="Help_settings_policy_Summary" xml:space="preserve"><value>Bekijk HKLM Group Policy/MDM-regels, vertrouwde machine-uitsluitingen, taal en updateverificatie.</value></data>
+  <data name="Help_settings_policy_Keywords" xml:space="preserve"><value>instellingen, beleid, hklm, uitsluitingen, taal</value></data>
+</root>

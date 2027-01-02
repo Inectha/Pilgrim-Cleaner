@@ -44,7 +44,20 @@ public partial class HelpViewModel : ObservableObject
 
     public HelpViewModel(IHelpService? helpService = null)
     {
-        _helpService = helpService ?? new HelpService();
+        _helpService = helpService ?? new HelpService(key => Localization.LocalizationManager.Instance.TryGetString(key));
+        if (helpService == null)
+        {
+            Localization.LocalizationManager.Instance.LanguageChanged += (_, _) =>
+            {
+                string? currentId = SelectedArticle?.Id;
+                _helpService.SetLocalizer(key => Localization.LocalizationManager.Instance.TryGetString(key));
+                ApplyFilter();
+                if (!string.IsNullOrEmpty(currentId))
+                {
+                    SelectArticle(FilteredArticles.FirstOrDefault(a => a.Id == currentId));
+                }
+            };
+        }
         ApplyFilter();
     }
 

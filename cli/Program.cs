@@ -45,6 +45,15 @@ public static class Program
 
         bool wantsJson = args.Any(a => a.Equals("--json", StringComparison.OrdinalIgnoreCase) || a.Equals("-j", StringComparison.OrdinalIgnoreCase));
         bool wantsEventLog = args.Any(a => a.Equals("--event-log", StringComparison.OrdinalIgnoreCase));
+        int requestedSchema = 1;
+        string? rawCommand = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : null;
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i].Equals("--schema-version", StringComparison.OrdinalIgnoreCase) && args[i + 1].Trim() == "2")
+            {
+                requestedSchema = 2;
+            }
+        }
         CancellationTokenSource? timeoutCts = null;
 
         try
@@ -76,7 +85,7 @@ public static class Program
 
             if (!CliOptionsParser.TryParseArguments(args, out var parsed, out string? parseError))
             {
-                CliOutput.WriteCliError(parsed.Json || wantsJson, parseError ?? "Invalid command-line arguments.", 4, parsed.UseColor);
+                CliOutput.WriteCliError(parsed.Json || wantsJson, parseError ?? "Invalid command-line arguments.", 4, parsed.UseColor, requestedSchema, parsed.Command);
                 if (!parsed.Json && !wantsJson)
                 {
                     Console.Error.WriteLine("Run 'pilgrim man' or 'pilgrim --help' for usage instructions.");
@@ -104,14 +113,14 @@ public static class Program
             {
                 EventLogService.WriteEvent(EventLogService.EventIdExecutionError, EventLogEntryType.Error, msg);
             }
-            CliOutput.WriteCliError(wantsJson, msg, 5, !Console.IsOutputRedirected);
+            CliOutput.WriteCliError(wantsJson, msg, 5, !Console.IsOutputRedirected, requestedSchema, rawCommand);
             return 5;
         }
         catch (OperationCanceledException)
         {
             if (wantsJson)
             {
-                CliOutput.WriteCliError(true, "Operation aborted by user signal (Ctrl+C).", 10, false);
+                CliOutput.WriteCliError(true, "Operation aborted by user signal (Ctrl+C).", 10, false, requestedSchema, rawCommand);
             }
             else
             {
@@ -131,7 +140,7 @@ public static class Program
 
             if (wantsJson)
             {
-                CliOutput.WriteCliError(true, ex.Message, 10, false);
+                CliOutput.WriteCliError(true, ex.Message, 10, false, requestedSchema, rawCommand);
             }
             else
             {
@@ -157,7 +166,8 @@ public static class Program
             "startup" or "boot" => SystemCommands.ExecuteStartupAsync(parsed, ct),
             "drivers" or "whql" => SystemCommands.ExecuteDriversAsync(parsed, ct),
             "apps" or "software" or "inventory" => SystemCommands.ExecuteAppsAsync(parsed, ct),
-            _ => Task.FromResult(CliOutput.UnknownCommand(parsed.Command, parsed.Json, parsed.UseColor))
+            "policy" => Task.FromResult(SystemCommands.ExecutePolicyShow(parsed)),
+            _ => Task.FromResult(CliOutput.UnknownCommand(parsed.Command, parsed.Json, parsed.UseColor, parsed.SchemaVersion))
         };
 
     // Thin forwarding helpers preserving internal test entry points.

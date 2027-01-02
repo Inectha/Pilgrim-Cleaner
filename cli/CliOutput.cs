@@ -135,16 +135,27 @@ internal static class CliOutput
         }
     }
 
-    internal static int UnknownCommand(string cmd, bool json, bool useColor)
+    internal static int UnknownCommand(string cmd, bool json, bool useColor, int schemaVersion = 1)
     {
-        WriteCliError(json, $"Unknown command '{cmd}'. Valid commands: audit, clean, status, modules, duplicates, spacelens, startup, drivers, apps, man.", 4, useColor);
+        WriteCliError(json, $"Unknown command '{cmd}'. Valid commands: audit, clean, status, modules, duplicates, spacelens, startup, drivers, apps, policy, man.", 4, useColor, schemaVersion, cmd);
         return 4;
     }
 
-    internal static void WriteCliError(bool json, string msg, int exitCode, bool useColor)
+    internal static void WriteCliError(bool json, string msg, int exitCode, bool useColor, int schemaVersion = 1, string? command = null)
     {
         if (json)
         {
+            if (schemaVersion == SchemaV2.Version)
+            {
+                SchemaV2.Write<object?>(
+                    command ?? "cli",
+                    "error",
+                    exitCode,
+                    null,
+                    error: msg);
+                return;
+            }
+
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 schemaVersion = Program.JsonSchemaVersion,

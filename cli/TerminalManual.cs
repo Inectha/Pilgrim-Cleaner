@@ -104,7 +104,8 @@ public static class TerminalManual
         Console.WriteLine("    pilgrim spacelens  [<path>] [--path <dir>] [--min-size-mb <N>] [--json]");
         Console.WriteLine("    pilgrim startup    [--json]");
         Console.WriteLine("    pilgrim drivers    [--check-whql] [--json]");
-        Console.WriteLine("    pilgrim apps       [--no-store] [--json]");
+        Console.WriteLine("    pilgrim apps       [--no-store] [--limit <N>] [--json]");
+        Console.WriteLine("    pilgrim policy     [show] [--json]");
         Console.WriteLine("    pilgrim man        [overview | profiles | duplicates | spacelens | tools | security | automation | exitcodes]");
         Console.WriteLine();
 
@@ -140,6 +141,8 @@ public static class TerminalManual
         Console.WriteLine("    --min-size-mb <N>        Minimum file size threshold in MB for spacelens (Default: 50)");
         Console.WriteLine("    --check-whql             Query Microsoft Windows Update for WHQL driver updates");
         Console.WriteLine("    --no-store               Skip AppX/Microsoft Store query in 'pilgrim apps'");
+        Console.WriteLine("    --limit <N>              Limit returned JSON items in 'spacelens' or 'apps' (sets truncated=true)");
+        Console.WriteLine("    --schema-version <1|2>   JSON envelope version (default: 1; opt-in 2 planned default for v2.0.0)");
         Console.WriteLine("    --keep <oldest|newest>   Preserve oldest or newest file when finding/recycling duplicates");
         Console.WriteLine("    --recycle                Move redundant duplicate copies to Windows Recycle Bin");
         Console.WriteLine("    --json                   Emit machine-readable JSON to stdout (suppresses banners)");
@@ -272,6 +275,9 @@ public static class TerminalManual
         Console.WriteLine("       Enumerates installed Win32 (64-bit/32-bit/HKCU) software and optionally AppX");
         Console.WriteLine("       Store packages strictly read-only. Never executes uninstallers or HKCU values.");
         Console.WriteLine("       Pass --no-store on Server Core or fast RMM sweeps (auto-skipped under SYSTEM).");
+        Console.WriteLine();
+        Console.WriteLine("    4. EFFECTIVE POLICY REPORT (pilgrim policy [show] [--json])");
+        Console.WriteLine("       Displays read-only HKLM Group Policy/MDM settings and trusted machine exclusions.");
         Console.WriteLine();
         Console.WriteLine("    EXAMPLES:");
         Console.WriteLine("      pilgrim startup");

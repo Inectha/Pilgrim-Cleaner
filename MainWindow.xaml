@@ -10,6 +10,7 @@
         xmlns:ctrl="clr-namespace:LuminaCleaner.Controls"
         xmlns:models="clr-namespace:LuminaCleaner.Models;assembly=PilgrimCleaner.Core"
         xmlns:views="clr-namespace:LuminaCleaner.Views"
+        xmlns:loc="clr-namespace:LuminaCleaner.Localization"
         mc:Ignorable="d"
         Title="Pilgrim Cleaner"
         Icon="pack://application:,,,/Assets/app.ico"
@@ -99,7 +100,7 @@
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <!-- Left Navigation Sidebar -->
-                <ColumnDefinition Width="248" />
+                <ColumnDefinition Width="264" />
                 <!-- Main Content Stage -->
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -116,7 +117,7 @@
                     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Vertical">
                         <!-- SECTION 1: STORAGE & CLEANUP -->
-                        <TextBlock Text="STORAGE &amp; CLEANUP" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,0,0,6" />
+                        <TextBlock Text="{loc:Loc Nav_Section_Storage}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,0,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Dashboard, Mode=OneWay}"
@@ -124,7 +125,7 @@
                                      CommandParameter="Dashboard">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Home24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Dashboard" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Dashboard}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -139,7 +140,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Grid.Column="0" Symbol="Folder24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Grid.Column="1" Text="Storage Modules" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{loc:Loc Nav_Modules}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 <Border Grid.Column="2"
                                         Background="#B8182B49"
                                         CornerRadius="8"
@@ -158,7 +159,7 @@
                                      CommandParameter="SpaceLens">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="DocumentSearch24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Space Lens" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_SpaceLens}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -168,12 +169,12 @@
                                      CommandParameter="Duplicates">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Copy24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Duplicates" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Duplicates}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
                         <!-- SECTION 2: SYSTEM MANAGEMENT -->
-                        <TextBlock Text="SYSTEM MANAGEMENT" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
+                        <TextBlock Text="{loc:Loc Nav_Section_System}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Applications, Mode=OneWay}"
@@ -186,7 +187,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Grid.Column="0" Symbol="Apps24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Grid.Column="1" Text="Applications" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{loc:Loc Nav_Applications}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 <Border Grid.Column="2"
                                         Background="#B8182B49"
                                         CornerRadius="8"
@@ -210,7 +211,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Grid.Column="0" Symbol="DeveloperBoard24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Grid.Column="1" Text="Driver Health" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{loc:Loc Nav_Drivers}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 <Border Grid.Column="2"
                                         Background="#B813231D"
                                         BorderBrush="#81C995"
@@ -230,12 +231,12 @@
                                      CommandParameter="Startup">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Flash24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Startup Boot" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Startup}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
                         <!-- SECTION 3: VITALS & PRIVACY -->
-                        <TextBlock Text="VITALS &amp; PRIVACY" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
+                        <TextBlock Text="{loc:Loc Nav_Section_Vitals}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Telemetry, Mode=OneWay}"
@@ -243,7 +244,7 @@
                                      CommandParameter="Telemetry">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Heart24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="System Vitals" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Telemetry}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -253,12 +254,12 @@
                                      CommandParameter="Privacy">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Shield24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Privacy Shield" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Privacy}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
                         <!-- SECTION 4: DIAGNOSTICS & SETTINGS -->
-                        <TextBlock Text="DIAGNOSTICS &amp; SETTINGS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
+                        <TextBlock Text="{loc:Loc Nav_Section_Diagnostics}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Terminal, Mode=OneWay}"
@@ -266,7 +267,7 @@
                                      CommandParameter="Terminal">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="WindowConsole20" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Action Terminal" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Terminal}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -276,7 +277,7 @@
                                      CommandParameter="Scheduler">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Timer24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Automation" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Scheduler}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -286,7 +287,7 @@
                                      CommandParameter="Help">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="QuestionCircle24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="User Manual &amp; Help" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Help}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -296,7 +297,7 @@
                                      CommandParameter="Settings">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Settings24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="Settings &amp; Policy" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_Settings}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
 
@@ -306,7 +307,7 @@
                                      CommandParameter="About">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Info24" FontSize="20" Margin="0,0,12,0" Foreground="{Binding RelativeSource={RelativeSource AncestorType=RadioButton}, Path=Foreground}" />
-                                <TextBlock Text="About Pilgrim" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Nav_About}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </RadioButton>
                     </StackPanel>
@@ -399,7 +400,7 @@
                         <Grid Grid.Row="0" Height="36" Margin="16,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <ui:SymbolIcon Symbol="WindowConsole20" FontSize="15" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,0,8,0" />
-                                <TextBlock Text="LIVE CONSOLE STATUS:" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
+                                <TextBlock Text="{loc:Loc Console_LiveStatus}" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                                 <TextBlock Text="{Binding CurrentStatusText}" FontSize="12.5" Foreground="#A8C7FA" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="500" />
                             </StackPanel>
 
@@ -409,8 +410,8 @@
                                     Foreground="#94A3B8"
                                     Command="{Binding ToggleLogDrawerCommand}"
                                     FocusVisualStyle="{StaticResource PilgrimFocusVisualStyle}"
-                                    AutomationProperties.Name="Toggle Action Log Drawer"
-                                    ToolTip="Toggle Action Log Drawer"
+                                    AutomationProperties.Name="{loc:Loc Console_ToggleTooltip}"
+                                    ToolTip="{loc:Loc Console_ToggleTooltip}"
                                     Cursor="Hand"
                                     Padding="8,4">
                                 <StackPanel Orientation="Horizontal">

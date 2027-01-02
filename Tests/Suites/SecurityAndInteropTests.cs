@@ -789,7 +789,7 @@ internal static class SecurityAndInteropTests
 
         // 5. Verify build-release.ps1 checks all managed 1st-party DLLs + timestamp + publisher when -RequireSigned
         string buildScript = File.ReadAllText(Path.Combine(FindRepoRoot(), "build-release.ps1"));
-        foreach (string required in new[] { "PilgrimCleaner.dll", "pilgrim.dll", "PilgrimCleaner.Core.dll", "TimeStamperCertificate", "VerifyInstaller" })
+        foreach (string required in new[] { "PilgrimCleaner.dll", "pilgrim.dll", "PilgrimCleaner.Core.dll", "PilgrimCleaner.resources.dll", "TimeStamperCertificate", "VerifyInstaller" })
         {
             Assert(buildScript.Contains(required, StringComparison.Ordinal),
                 $"build-release.ps1 is missing required signature-gate entry '{required}'.");

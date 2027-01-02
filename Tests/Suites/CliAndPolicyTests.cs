@@ -317,4 +317,76 @@ internal static class CliAndPolicyTests
         Assert(root.GetProperty("totalApps").GetInt32() == root.GetProperty("applications").GetArrayLength(),
             "totalApps must match applications array length.");
     }
+
+    internal static async Task TestCliSchemaV2AndPolicyCommand()
+    {
+        string cliExe = FindCliExecutable();
+
+        // 1. Validate schemas/v2/envelope.schema.json parses cleanly and requires all envelope keys
+        string schemaPath = Path.Combine(FindRepoRoot(), "schemas", "v2", "envelope.schema.json");
+        Assert(File.Exists(schemaPath), "schemas/v2/envelope.schema.json must exist.");
+        using (var schemaDoc = JsonDocument.Parse(File.ReadAllText(schemaPath)))
+        {
+            var required = schemaDoc.RootElement.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ToHashSet();
+            foreach (string key in new[] { "schemaVersion", "command", "version", "timestampUtc", "computerName", "isAdministrator", "policyEnforced", "status", "exitCode", "error", "data" })
+            {
+                Assert(required.Contains(key), $"envelope.schema.json missing required key '{key}'.");
+            }
+        }
+
+        // 2. pilgrim policy show --json (read-only, default v1)
+        var (polExit, polOut, polErr) = await RunProcessCaptureAsync(cliExe, "policy show --json");
+        Assert(polExit == 0, $"pilgrim policy show --json failed ({polExit}): {polErr}");
+        using (var doc = JsonDocument.Parse(polOut))
+        {
+            Assert(doc.RootElement.GetProperty("schemaVersion").GetInt32() == 1, "policy show default schemaVersion must be 1.");
+            Assert(doc.RootElement.GetProperty("command").GetString() == "policy", "policy command name mismatch.");
+        }
+
+        // 3. pilgrim modules --schema-version 2 --json (uniform envelope, NOT bare array)
+        var (modExit, modOut, modErr) = await RunProcessCaptureAsync(cliExe, "modules --schema-version 2 --json");
+        Assert(modExit == 0, $"modules --schema-version 2 failed ({modExit}): {modErr}");
+        using (var doc = JsonDocument.Parse(modOut))
+        {
+            var root = doc.RootElement;
+            Assert(root.GetProperty("schemaVersion").GetInt32() == 2, "Expected schemaVersion=2.");
+            Assert(root.GetProperty("command").GetString() == "modules", "Expected command='modules'.");
+            Assert(root.GetProperty("status").GetString() == "ok", "Expected status='ok'.");
+            Assert(root.GetProperty("data").GetProperty("modules").ValueKind == JsonValueKind.Array, "Expected data.modules array.");
+        }
+
+        // 4. pilgrim apps --no-store --limit 3 --schema-version 2 --json
+        var (appsExit, appsOut, appsErr) = await RunProcessCaptureAsync(cliExe, "apps --no-store --limit 3 --schema-version 2 --json");
+        Assert(appsExit == 0, $"apps --schema-version 2 --limit 3 failed ({appsExit}): {appsErr}");
+        Assert(!appsOut.Contains("uninstallString", StringComparison.OrdinalIgnoreCase), "apps v2 JSON must NOT leak uninstallString.");
+        using (var doc = JsonDocument.Parse(appsOut))
+        {
+            var root = doc.RootElement;
+            Assert(root.GetProperty("schemaVersion").GetInt32() == 2, "Expected schemaVersion=2.");
+            Assert(root.TryGetProperty("computerName", out _), "v2 envelope must expose computerName.");
+            Assert(root.TryGetProperty("isAdministrator", out _), "v2 envelope must expose isAdministrator.");
+            var data = root.GetProperty("data");
+            Assert(data.GetProperty("applications").GetArrayLength() <= 3, "--limit 3 must cap returned applications.");
+            Assert(data.TryGetProperty("truncated", out _), "apps JSON must include truncated flag.");
+        }
+
+        // 5. Invalid --schema-version 99 must fail with exit 4 & v1 error JSON
+        var (badExit, badOut, _) = await RunProcessCaptureAsync(cliExe, "modules --schema-version 99 --json");
+        Assert(badExit == 4, $"Invalid --schema-version must exit 4, got {badExit}.");
+        using (var doc = JsonDocument.Parse(badOut))
+        {
+            Assert(doc.RootElement.GetProperty("status").GetString() == "error", "Expected status='error'.");
+        }
+
+        // 6. Unattended clean --schema-version 2 --json without --force must emit uniform v2 envelope (exit 4 or 0 if clean)
+        var (cleanExit, cleanOut, _) = await RunProcessCaptureAsync(cliExe, "clean --schema-version 2 --json");
+        Assert(cleanExit == 4 || cleanExit == 0, $"Expected exit 4 or 0 for clean v2 without --force, got {cleanExit}.");
+        using (var doc = JsonDocument.Parse(cleanOut))
+        {
+            var root = doc.RootElement;
+            Assert(root.GetProperty("schemaVersion").GetInt32() == 2, "clean error/ok must emit schemaVersion=2.");
+            Assert(root.GetProperty("command").GetString() == "clean", "clean v2 envelope must expose command='clean'.");
+            Assert(root.TryGetProperty("version", out _), "clean v2 envelope must expose version.");
+        }
+    }
 }
