@@ -114,6 +114,16 @@ public sealed class UpdateService : IUpdateService
 
     public async Task<UpdateCheckResult> CheckForUpdateAsync(CancellationToken cancellationToken = default)
     {
+        if (EnterprisePolicyService.Load().DisableUpdateCheck)
+        {
+            return new UpdateCheckResult
+            {
+                IsUpdateAvailable = false,
+                CurrentVersion = AppInfo.Version,
+                ErrorMessage = "Update checks are disabled by enterprise policy (HKLM)."
+            };
+        }
+
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -258,6 +268,11 @@ public sealed class UpdateService : IUpdateService
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        if (EnterprisePolicyService.Load().DisableUpdateCheck)
+        {
+            throw new InvalidOperationException("Update downloads are disabled by enterprise policy (HKLM).");
+        }
+
         if (update is null || !IsTrustedGitHubUrl(update.InstallerDownloadUrl))
         {
             throw new InvalidOperationException("Refusing to download update from an untrusted or missing URL.");

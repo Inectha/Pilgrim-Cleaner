@@ -31,6 +31,8 @@ public interface IEngineService
 
     void Log(LogLevel level, string tag, string message, string? details = null);
 
+    void ApplyProfile(EngineOptions options);
+
     Task<List<ModuleScanResult>> ScanAllAsync(
         EngineOptions options,
         IProgress<ScanProgressReport> progress,

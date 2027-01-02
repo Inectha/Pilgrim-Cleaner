@@ -119,6 +119,12 @@ public class EngineService : IEngineService
         int runningSkippedCount = 0;
         int moduleIndex = 0;
 
+        // Take a single consistent policy + exclusion snapshot for the entire scan.
+        var mergedExclusions = new List<string>(options.ExcludedPaths);
+        mergedExclusions.AddRange(EnterprisePolicyService.Load().ExcludedPaths);
+        mergedExclusions.AddRange(ExclusionPolicy.LoadMachineExclusions());
+        var exclusionPolicy = new ExclusionPolicy(mergedExclusions);
+
         foreach (var module in _modules)
         {
             if (ct.IsCancellationRequested)
@@ -161,17 +167,17 @@ public class EngineService : IEngineService
             var result = await module.ScanAsync(options, throttler, ct);
             throttler.Flush();
 
-            if (options.ExcludedPaths.Count > 0)
+            if (exclusionPolicy.HasRules)
             {
                 bool anyExcluded = false;
                 foreach (var item in module.DiscoveredItems)
                 {
                     if (item.Status == CleanItemStatus.Scanned &&
-                        options.ExcludedPaths.Any(ex => item.FullPath.Contains(ex, StringComparison.OrdinalIgnoreCase)))
+                        exclusionPolicy.IsExcluded(item.FullPath))
                     {
                         item.IsSelected = false;
                         item.Status = CleanItemStatus.SkippedWhitelisted;
-                        item.SkipReason = "Excluded by custom path whitelist (--exclude-path)";
+                        item.SkipReason = "Excluded by normalized path policy";
                         anyExcluded = true;
                     }
                 }
