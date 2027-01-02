@@ -54,8 +54,11 @@ jobs:
           if (-not $modules) { throw "pilgrim modules --json returned empty JSON" }
 
           # Unattended destructive clean without --force MUST refuse (exit 4)
-          & $pilgrim clean --json | Out-Null
-          if ($LASTEXITCODE -ne 4) { throw "Expected exit code 4 for 'pilgrim clean --json' without --force, got $LASTEXITCODE" }
+          $PSNativeCommandUseErrorActionPreference = $false
+          & $pilgrim clean --json 2>$null | Out-Null
+          $cleanExit = $LASTEXITCODE
+          if ($cleanExit -ne 4) { throw "Expected exit code 4 for 'pilgrim clean --json' without --force, got $cleanExit" }
+          exit 0
 
   # Builds the release packages (portable ZIP + installer) exactly like a release would,
   # so a broken installer script is caught in the pull request instead of at release time.
