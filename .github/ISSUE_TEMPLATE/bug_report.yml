@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug or unexpected behavior in Pilgrim Cleaner (GUI or CLI).
+description: Report a bug or unexpected behavior in Pilgrim Cleaner (GUI, CLI, Updater, or Installer).
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -15,9 +15,23 @@ body:
       options:
         - Desktop GUI (PilgrimCleaner.exe)
         - Sysadmin CLI (pilgrim.exe)
+        - In-App Updater
         - Installer (PilgrimCleanerSetup.exe)
+        - Winget Package (PilgrimSoftware.PilgrimCleaner)
         - Scheduled Task / Toast Notifications
         - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Install Method
+      options:
+        - Winget (winget install PilgrimSoftware.PilgrimCleaner)
+        - Setup Wizard (PilgrimCleanerSetup.exe)
+        - Portable ZIP
+        - Built from Source
     validations:
       required: true
 

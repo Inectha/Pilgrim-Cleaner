@@ -1,14 +1,14 @@
 name: Build & Release Pilgrim Cleaner
 
 # Releasing = pushing a version tag:
-#   git tag v1.2.0
-#   git push origin v1.2.0
-# This workflow then builds, tests and packages Pilgrim Cleaner and publishes a GitHub Release with:
+#   git tag v1.2.4
+#   git push origin v1.2.4
+# Builds, tests, attests SLSA provenance, packages Pilgrim Cleaner, and publishes a GitHub Release with:
 #   - PilgrimCleanerSetup.exe                    (Inno Setup installer, machine-wide)
-#   - PilgrimCleaner-v1.2.0-Windows-x64.zip       (portable GUI + CLI, no install)
+#   - PilgrimCleaner-vX.Y.Z-Windows-x64.zip      (portable GUI + CLI, no install)
 #   - SHA256SUMS.txt
-# Updated winget manifests (version + installer hash) are attached to the workflow run as an artifact.
-# A manual run (workflow_dispatch) builds everything with version 0.0.0 but does not publish a release.
+# Updated winget manifests are attached to the workflow run as an artifact ("winget-manifests-X.Y.Z").
+# Manual workflow_dispatch runs build everything with placeholder version 0.0.0 and do NOT publish.
 
 on:
   push:
@@ -16,24 +16,33 @@ on:
       - 'v*'
   workflow_dispatch:
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build & Package Windows Installers
+    name: Build, Test, Package & Attest
     runs-on: windows-latest
     permissions:
-      contents: write   # needed to create the GitHub Release
+      contents: read
+      id-token: write       # OIDC token for Sigstore SLSA Build Provenance signing
+      attestations: write   # Attach GitHub Artifact Attestations
+
+    outputs:
+      version: ${{ steps.version.outputs.value }}
 
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
 
       - name: Setup .NET 10.0 SDK
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
 
@@ -41,38 +50,52 @@ jobs:
         id: version
         shell: pwsh
         env:
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          # Tag "v1.2.0" -> "1.2.0". Manual runs on a branch get a placeholder version.
-          $ver = $env:REF_NAME -replace '^v', ''
-          if ($ver -notmatch '^\d+\.\d+\.\d+$') { $ver = '0.0.0' }
+          if ($env:REF_TYPE -eq 'tag') {
+            $ver = $env:REF_NAME -replace '^v', ''
+            if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+              throw "Invalid release tag '$env:REF_NAME'. Expected strict semver format 'vX.Y.Z'."
+            }
+          } else {
+            $ver = '0.0.0'
+          }
           "value=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Build Solution (0 warnings)
+        run: dotnet build PilgrimCleaner.slnx -c Release -warnaserror
 
       - name: Run Architecture & End-User Audit Test Suite
         run: |
-          dotnet run --project Tests/PilgrimCleaner.Tests.csproj -c Release
-          dotnet run --project Tests/PilgrimCleaner.Tests.csproj -c Release -- --user-audit
+          dotnet run --project Tests/PilgrimCleaner.Tests.csproj -c Release --no-build
+          dotnet run --project Tests/PilgrimCleaner.Tests.csproj -c Release --no-build -- --user-audit
 
-      # There is no official Inno Setup GitHub Action; install the ISCC compiler if the runner image lacks it.
+      # There is no official Inno Setup GitHub Action; install a pinned version if absent.
       - name: Ensure Inno Setup
         shell: pwsh
         run: |
           $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue
           if (-not $iscc) {
-            choco install innosetup --no-progress -y
+            choco install innosetup --version=6.4.3 --no-progress -y
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
           }
 
-      # Same script as for local builds: publishes GUI + CLI (framework-dependent, .NET 10 Desktop
-      # Runtime patched by Microsoft Update), creates the portable ZIP and compiles the installer.
+      # Same script as for local builds: publishes GUI + CLI explicitly (never Tests),
+      # creates the portable ZIP and compiles the machine-wide Inno Setup installer.
       - name: Build Release Packages
         shell: pwsh
-        run: ./build-release.ps1 -Version '${{ steps.version.outputs.value }}' -RequireInstaller
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        run: ./build-release.ps1 -Version $env:RELEASE_VERSION -RequireInstaller
 
       - name: Write Checksums & Winget Manifests
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+          REPO_SLUG: ${{ github.repository }}
         run: |
-          $ver = '${{ steps.version.outputs.value }}'
+          $ver = $env:RELEASE_VERSION
           $setup = 'dist/installer/PilgrimCleanerSetup.exe'
           $zip = "dist/PilgrimCleaner-v$ver-Windows-x64.zip"
 
@@ -82,32 +105,63 @@ jobs:
           Set-Content dist/SHA256SUMS.txt $lines
           Get-Content dist/SHA256SUMS.txt
 
+          # Stage release assets for the isolated publish job.
+          New-Item -ItemType Directory -Force dist/release-assets | Out-Null
+          Copy-Item $setup, $zip, 'dist/SHA256SUMS.txt' -Destination dist/release-assets/
+
           # Winget manifests for this release, ready to submit to microsoft/winget-pkgs.
           $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash
-          $url = "https://github.com/${{ github.repository }}/releases/download/v$ver/PilgrimCleanerSetup.exe"
+          $url = "https://github.com/$env:REPO_SLUG/releases/download/v$ver/PilgrimCleanerSetup.exe"
+          $notesUrl = "https://github.com/$env:REPO_SLUG/releases/tag/v$ver"
           New-Item -ItemType Directory -Force dist/winget | Out-Null
           foreach ($manifest in Get-ChildItem winget/*.yaml) {
             $text = Get-Content $manifest.FullName -Raw
             $text = $text -replace '(?m)^PackageVersion:.*$', "PackageVersion: $ver"
+            $text = $text -replace '(?m)^ReleaseNotesUrl:.*$', "ReleaseNotesUrl: $notesUrl"
             $text = $text -replace '(?m)^(\s+InstallerUrl:).*$', "`$1 $url"
             $text = $text -replace '(?m)^(\s+InstallerSha256:).*$', "`$1 $setupHash"
             Set-Content (Join-Path dist/winget $manifest.Name) $text -NoNewline
           }
 
+      - name: Attest SLSA Build Provenance
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            dist/release-assets/PilgrimCleanerSetup.exe
+            dist/release-assets/PilgrimCleaner-v${{ steps.version.outputs.value }}-Windows-x64.zip
+
+      - name: Upload Release Assets Artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-assets-${{ steps.version.outputs.value }}
+          path: dist/release-assets/
+
       - name: Upload Winget Manifests
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: winget-manifests-${{ steps.version.outputs.value }}
           path: dist/winget/
 
-      - name: Create GitHub Release & Upload Assets
-        uses: softprops/action-gh-release@v3
-        if: startsWith(github.ref, 'refs/tags/')
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # Isolated strictly to creating the GitHub Release
+
+    steps:
+      - name: Download Release Assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          files: |
-            dist/installer/PilgrimCleanerSetup.exe
-            dist/PilgrimCleaner-v${{ steps.version.outputs.value }}-Windows-x64.zip
-            dist/SHA256SUMS.txt
+          name: release-assets-${{ needs.build.outputs.version }}
+          path: release-assets/
+
+      - name: Create GitHub Release & Upload Assets
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
+        with:
+          files: release-assets/*
           fail_on_unmatched_files: true
           draft: false
           prerelease: false

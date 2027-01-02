@@ -13,7 +13,7 @@
 ; - Silent install for RMM/Intune/winget:  PilgrimCleanerSetup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #error MyAppVersion must be passed via /DMyAppVersion=X.Y.Z (use build-release.ps1)
 #endif
 #define MyAppName "Pilgrim Cleaner"
 #define MyAppPublisher "Pilgrim Software"

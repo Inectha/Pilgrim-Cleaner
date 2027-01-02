@@ -2,9 +2,9 @@
 <!-- Briefly describe the change and the reason behind it. -->
 
 ## How it was tested
-- [ ] `dotnet build PilgrimCleaner.csproj` (0 warnings)
-- [ ] `dotnet build cli/PilgrimCli.csproj` (0 warnings)
+- [ ] `dotnet build PilgrimCleaner.slnx -c Release -warnaserror` (0 warnings)
 - [ ] `dotnet run --project Tests/PilgrimCleaner.Tests.csproj` (`ALL TESTS PASSED`)
+- [ ] New or updated regression/attack test added (for bug fixes, features, or security changes)
 
 ## What was not tested
 <!-- Note any platforms, modes (e.g. elevated/SYSTEM, RDS, server), or scenarios not tested locally. -->
@@ -16,3 +16,6 @@
 - [ ] 24-hour age buffer preserved for temp files
 - [ ] External processes use absolute paths in `Interop/SystemTools` and `-EncodedCommand` where applicable
 - [ ] Destructive CLI actions prompt for confirmation or require `--force`; `--dry-run` makes no changes
+
+## Documentation Sync
+- [ ] Updated `Services/HelpService.cs`, `cli/TerminalManual.cs`, `CHANGELOG.md`, `README.md`, or `docs/` if user-facing behavior, modules, UI, or CLI flags changed (or N/A)

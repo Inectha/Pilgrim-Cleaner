@@ -1,0 +1,11 @@
+# Security-critical paths require maintainer review
+/Interop/ @Inectha
+/Modules/CleanerModuleBase.cs @Inectha
+/Services/UpdateService.cs @Inectha
+/Services/AppManagerService.cs @Inectha
+/Services/PrivacyService.cs @Inectha
+/Services/SchedulerService.cs @Inectha
+/installer/ @Inectha
+/.github/workflows/ @Inectha
+/winget/ @Inectha
+/SECURITY.md @Inectha

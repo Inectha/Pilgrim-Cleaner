@@ -1,9 +1,10 @@
 # Template: the release workflow fills in PackageVersion, InstallerUrl and InstallerSha256
 # for each tagged release and attaches the result as the "winget-manifests-<version>" artifact.
+# Do NOT commit real hashes manually — the placeholder below is overwritten on release.
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: PilgrimSoftware.PilgrimCleaner
-PackageVersion: 1.2.0
+PackageVersion: 1.2.3
 Platform:
   - Windows.Desktop
 MinimumOSVersion: 10.0.17763.0
@@ -26,7 +27,7 @@ AppsAndFeaturesEntries:
     ProductCode: '{8B41D86E-A52A-4D78-99A0-318D740E7DF1}_is1'
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Inectha/Pilgrim-Cleaner/releases/download/v1.1.0/PilgrimCleanerSetup.exe
-    InstallerSha256: 420A1ACE9A331F8071F3108C37FE636D96843115029D9DFB9FDDAA2A96BC8A61
+    InstallerUrl: https://github.com/Inectha/Pilgrim-Cleaner/releases/download/v1.2.3/PilgrimCleanerSetup.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
 ManifestType: installer
 ManifestVersion: 1.28.0
