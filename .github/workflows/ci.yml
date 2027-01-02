@@ -89,3 +89,51 @@ jobs:
       - name: Build Release Packages
         shell: pwsh
         run: ./build-release.ps1 -Version 0.0.0 -RequireInstaller
+
+      - name: Verify CycloneDX SBOM Generation
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed" }
+          New-Item -ItemType Directory -Force dist/sbom-smoke | Out-Null
+          dotnet CycloneDX PilgrimCleaner.slnx --exclude-test-projects --output dist/sbom-smoke --filename sbom.cdx.json --output-format Json --set-version 0.0.0 --set-name PilgrimCleaner --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw "CycloneDX SBOM generation failed" }
+          $sbom = Get-Content dist/sbom-smoke/sbom.cdx.json -Raw | ConvertFrom-Json
+          if ($sbom.bomFormat -ne 'CycloneDX') { throw "Unexpected bomFormat: $($sbom.bomFormat)" }
+
+      - name: Validate Winget Manifest Templates
+        shell: pwsh
+        run: |
+          $templates = Get-ChildItem winget/*.yaml
+          if ($templates.Count -lt 3) { throw "Expected at least 3 winget YAML templates, found $($templates.Count)" }
+          foreach ($t in $templates) {
+            if ($t.Length -eq 0) { throw "Empty winget template: $($t.FullName)" }
+          }
+
+      - name: Silent Install, Upgrade & Uninstall Smoke Test
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path 'dist/installer/PilgrimCleanerSetup.exe').Path
+          $installDir = Join-Path $env:ProgramFiles 'Pilgrim Cleaner'
+          $pilgrim = Join-Path $installDir 'pilgrim.exe'
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+
+          # 1. Clean silent install
+          $p1 = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p1.ExitCode -ne 0) { throw "Silent install failed with exit code $($p1.ExitCode)" }
+          if (-not (Test-Path -LiteralPath $pilgrim)) { throw "pilgrim.exe missing after install at $pilgrim" }
+          & $pilgrim --version
+          if ($LASTEXITCODE -ne 0) { throw "Installed pilgrim.exe --version failed with exit code $LASTEXITCODE" }
+
+          # 2. Silent in-place upgrade
+          $p2 = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CLOSEAPPLICATIONS' -Wait -PassThru
+          if ($p2.ExitCode -ne 0) { throw "Silent in-place upgrade failed with exit code $($p2.ExitCode)" }
+          & $pilgrim --version
+          if ($LASTEXITCODE -ne 0) { throw "Upgraded pilgrim.exe --version failed with exit code $LASTEXITCODE" }
+
+          # 3. Silent uninstall and verify clean removal
+          if (-not (Test-Path -LiteralPath $uninstaller)) { throw "unins000.exe missing at $uninstaller" }
+          $p3 = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p3.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($p3.ExitCode)" }
+          Start-Sleep -Seconds 2
+          if (Test-Path -LiteralPath $pilgrim) { throw "pilgrim.exe still exists after uninstall at $pilgrim" }
