@@ -106,32 +106,46 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
 </table>
 
 <details>
-<summary><b>View More Screenshots (Privacy, Action Terminal, Automation, Built-in Manual & About)</b></summary>
+<summary><b>View More Screenshots (Space Lens, Duplicates, Startup, Privacy, Action Terminal, Automation, Manual & About)</b></summary>
 <br />
 <table>
   <tr>
     <td width="50%" align="center">
+      <img src="docs/screenshots/space-lens.webp" alt="Space Lens — Large & Ancient Files" loading="lazy" />
+      <br /><sub><b>Space Lens</b> — Catalog large archives, ISOs, videos &amp; installers with size/age filters</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/duplicates.webp" alt="Duplicate & Redundant File Finder" loading="lazy" />
+      <br /><sub><b>Duplicate Finder</b> — SHA-256 matching with NTFS hardlink safety &amp; Recycle Bin removal</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/startup.webp" alt="Startup Boot Accelerator" loading="lazy" />
+      <br /><sub><b>Startup Boot Accelerator</b> — Reversible <code>StartupApproved</code> toggles (64/32-bit &amp; Startup folders)</sub>
+    </td>
+    <td width="50%" align="center">
       <img src="docs/screenshots/privacy-shield.webp" alt="Privacy & Footprint Shield" loading="lazy" />
       <br /><sub><b>Privacy & Footprint Shield</b> — Inspect Recent Docs, Jump Lists, Explorer MRU & Clipboard</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/action-terminal.webp" alt="Operational Action Terminal" loading="lazy" />
       <br /><sub><b>Action Terminal</b> — Live transparent log showing every guarded & skipped item</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/automation.webp" alt="Automated Background Maintenance" loading="lazy" />
       <br /><sub><b>Automation</b> — Native Windows Task Scheduler audits & toast notifications</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/user-manual.webp" alt="Built-in User Manual" loading="lazy" />
       <br /><sub><b>Built-In User Manual</b> — 13 searchable offline documentation chapters</sub>
     </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="docs/screenshots/about.webp" alt="About Pilgrim Cleaner & Enterprise Safety Manifesto" width="60%" loading="lazy" />
+    <td width="50%" align="center">
+      <img src="docs/screenshots/about.webp" alt="About Pilgrim Cleaner & Enterprise Safety Manifesto" loading="lazy" />
       <br /><sub><b>About Pilgrim</b> — Non-destructive safety manifesto, update check & GPLv3 license</sub>
     </td>
   </tr>
