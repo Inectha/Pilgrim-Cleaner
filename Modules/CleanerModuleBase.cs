@@ -377,6 +377,14 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
         return finalRoot + Path.DirectorySeparatorChar + relative;
     }
 
+    /// <summary>
+    /// Returns the more recent of CreationTimeUtc and LastWriteTimeUtc so newly created
+    /// or extracted files with backdated modification timestamps are still protected by the
+    /// 24-hour age safety buffer.
+    /// </summary>
+    protected static DateTime GetNewestTimestampUtc(FileInfo file) =>
+        file.CreationTimeUtc > file.LastWriteTimeUtc ? file.CreationTimeUtc : file.LastWriteTimeUtc;
+
     protected void SafeDeleteEmptyDirectories(string rootPath)
     {
         try
@@ -394,12 +402,12 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
 
             // Collect subdirectories without following junctions or symbolic links
             // (SearchOption.AllDirectories would walk into them).
-            var subDirectories = new List<string>();
-            var pending = new Stack<string>();
-            pending.Push(rootPath);
+            var subDirectories = new List<(string DirPath, string ExpectedFinalPath)>();
+            var pending = new Stack<(string DirPath, string FinalPath)>();
+            pending.Push((rootKey, verifiedFinalRoot!));
             while (pending.Count > 0)
             {
-                string current = pending.Pop();
+                var (current, currentFinal) = pending.Pop();
                 string[] children;
                 try
                 {
@@ -414,27 +422,32 @@ public abstract partial class CleanerModuleBase : ObservableObject, ICleanerModu
                 {
                     if (SafeFileOps.IsReparsePoint(child))
                         continue;
-                    subDirectories.Add(child);
-                    pending.Push(child);
+
+                    string childName = Path.GetFileName(child);
+                    string expectedChildFinal = Path.Combine(currentFinal, childName);
+                    subDirectories.Add((child, expectedChildFinal));
+                    pending.Push((child, expectedChildFinal));
                 }
             }
 
-            foreach (var subDir in subDirectories.OrderByDescending(d => d.Length))
+            foreach (var (subDir, expectedFinal) in subDirectories.OrderByDescending(d => d.DirPath.Length))
             {
                 try
                 {
                     if (Directory.Exists(subDir) && !Directory.EnumerateFileSystemEntries(subDir).Any())
                     {
-                        Directory.Delete(subDir, false);
+                        SafeFileOps.DeleteEmptyDirectoryIfAt(subDir, expectedFinal);
                     }
                 }
                 catch
                 {
+                    // Locked or non-empty directories are left intact safely.
                 }
             }
         }
         catch
         {
+            // Never abort cleanup due to leftover empty-directory pruning.
         }
     }
 }

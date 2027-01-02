@@ -15,9 +15,11 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -39,14 +41,21 @@ namespace LuminaCleaner.Services;
 public sealed class UpdateService : IUpdateService
 {
     public const string LatestReleaseApiUrl = "https://api.github.com/repos/Inectha/Pilgrim-Cleaner/releases/latest";
+    public const string RepositoryReleasesPathPrefix = "/Inectha/Pilgrim-Cleaner/";
+    public const string RepositoryApiPathPrefix = "/repos/Inectha/Pilgrim-Cleaner/";
     public const string InstallerAssetName = "PilgrimCleanerSetup.exe";
     public const string ChecksumsAssetName = "SHA256SUMS.txt";
 
     private static readonly HttpClient SharedHttpClient = CreateHttpClient();
+    private static readonly ConcurrentDictionary<string, string> VerifiedInstallerHashes = new(StringComparer.OrdinalIgnoreCase);
 
     private static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false
+        };
+        var client = new HttpClient(handler)
         {
             Timeout = TimeSpan.FromMinutes(5)
         };
@@ -55,6 +64,54 @@ public sealed class UpdateService : IUpdateService
         return client;
     }
 
+    private static async Task<HttpResponseMessage> SendWithValidatedRedirectsAsync(
+        string initialUrl,
+        HttpCompletionOption completionOption,
+        CancellationToken cancellationToken,
+        int maxRedirects = 5)
+    {
+        if (!IsTrustedGitHubUrl(initialUrl))
+        {
+            throw new InvalidOperationException("Refusing to connect to an untrusted URL outside Inectha/Pilgrim-Cleaner.");
+        }
+
+        string currentUrl = initialUrl;
+        for (int redirectCount = 0; redirectCount <= maxRedirects; redirectCount++)
+        {
+            var response = await SharedHttpClient.GetAsync(currentUrl, completionOption, cancellationToken);
+            if (!IsRedirectStatus(response.StatusCode))
+            {
+                return response;
+            }
+
+            Uri? location = response.Headers.Location;
+            response.Dispose();
+
+            if (location is null)
+            {
+                throw new InvalidOperationException("GitHub returned a redirect response without a Location header.");
+            }
+
+            Uri nextUri = location.IsAbsoluteUri ? location : new Uri(new Uri(currentUrl), location);
+            string nextUrl = nextUri.AbsoluteUri;
+            if (!IsTrustedGitHubUrl(nextUrl) && !IsTrustedGitHubDownloadRedirectUrl(nextUrl))
+            {
+                throw new InvalidOperationException($"Refusing to follow redirect to untrusted host or path: {nextUri.Host}");
+            }
+
+            currentUrl = nextUrl;
+        }
+
+        throw new InvalidOperationException("Too many redirects while contacting GitHub Releases.");
+    }
+
+    private static bool IsRedirectStatus(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.MovedPermanently
+            or HttpStatusCode.Found
+            or HttpStatusCode.SeeOther
+            or HttpStatusCode.TemporaryRedirect
+            or HttpStatusCode.PermanentRedirect;
+
     public async Task<UpdateCheckResult> CheckForUpdateAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -62,7 +119,7 @@ public sealed class UpdateService : IUpdateService
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(TimeSpan.FromSeconds(15));
 
-            using var response = await SharedHttpClient.GetAsync(LatestReleaseApiUrl, HttpCompletionOption.ResponseContentRead, cts.Token);
+            using var response = await SendWithValidatedRedirectsAsync(LatestReleaseApiUrl, HttpCompletionOption.ResponseContentRead, cts.Token);
             if (!response.IsSuccessStatusCode)
             {
                 return new UpdateCheckResult
@@ -206,17 +263,20 @@ public sealed class UpdateService : IUpdateService
             throw new InvalidOperationException("Refusing to download update from an untrusted or missing URL.");
         }
 
-        string expectedHash = update.ExpectedSha256;
+        string apiHash = IsValidSha256Hex(update.ExpectedSha256) ? update.ExpectedSha256.Trim().ToUpperInvariant() : string.Empty;
+        string expectedHash = apiHash;
 
-        // Always prefer SHA256SUMS.txt from the release when available.
+        // Cross-check GitHub API digest against SHA256SUMS.txt when available.
         if (IsTrustedGitHubUrl(update.ChecksumsDownloadUrl))
         {
-            string sumsContent = await SharedHttpClient.GetStringAsync(update.ChecksumsDownloadUrl, cancellationToken);
+            using var sumsResponse = await SendWithValidatedRedirectsAsync(
+                update.ChecksumsDownloadUrl,
+                HttpCompletionOption.ResponseContentRead,
+                cancellationToken);
+            sumsResponse.EnsureSuccessStatusCode();
+            string sumsContent = await sumsResponse.Content.ReadAsStringAsync(cancellationToken);
             string? parsedHash = ParseSha256ForAsset(sumsContent, InstallerAssetName);
-            if (!string.IsNullOrEmpty(parsedHash))
-            {
-                expectedHash = parsedHash;
-            }
+            expectedHash = ResolveAndCrossCheckExpectedHash(apiHash, parsedHash);
         }
 
         if (!IsValidSha256Hex(expectedHash))
@@ -227,17 +287,16 @@ public sealed class UpdateService : IUpdateService
         string updateDir = Path.Combine(Path.GetTempPath(), $"PilgrimCleaner-Update-{Guid.NewGuid():N}");
         Directory.CreateDirectory(updateDir);
 
-        var dirInfo = new DirectoryInfo(updateDir);
-        if ((dirInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+        if (!SafeFileOps.TryResolveTrustedDirectory(updateDir, out _, out string? trustReason))
         {
-            throw new IOException("Refusing to use a reparse point directory for update staging.");
+            throw new IOException($"Refusing to use untrusted update staging directory: {trustReason}");
         }
 
         string destinationPath = Path.Combine(updateDir, InstallerAssetName);
 
         try
         {
-            using var response = await SharedHttpClient.GetAsync(
+            using var response = await SendWithValidatedRedirectsAsync(
                 update.InstallerDownloadUrl,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);
@@ -277,6 +336,7 @@ public sealed class UpdateService : IUpdateService
                 VerifyStreamSha256(fileStream, expectedHash);
             }
 
+            VerifiedInstallerHashes[Path.GetFullPath(destinationPath)] = expectedHash;
             progress?.Report(100.0);
             return destinationPath;
         }
@@ -285,6 +345,23 @@ public sealed class UpdateService : IUpdateService
             TryCleanupStagingFile(destinationPath, updateDir);
             throw;
         }
+    }
+
+    public static string ResolveAndCrossCheckExpectedHash(string? apiDigestSha256, string? checksumsSha256)
+    {
+        bool hasApi = IsValidSha256Hex(apiDigestSha256);
+        bool hasSums = IsValidSha256Hex(checksumsSha256);
+
+        if (hasApi && hasSums &&
+            !string.Equals(apiDigestSha256!.Trim(), checksumsSha256!.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException(
+                "SHA-256 checksum mismatch between GitHub API release digest and SHA256SUMS.txt. Update aborted.");
+        }
+
+        if (hasSums) return checksumsSha256!.Trim().ToUpperInvariant();
+        if (hasApi) return apiDigestSha256!.Trim().ToUpperInvariant();
+        return string.Empty;
     }
 
     public static void VerifyStreamSha256(Stream stream, string expectedSha256Hex)
@@ -316,25 +393,42 @@ public sealed class UpdateService : IUpdateService
             return false;
         }
 
-        string? parentDir = Path.GetDirectoryName(verifiedInstallerPath);
+        string fullInstallerPath = Path.GetFullPath(verifiedInstallerPath);
+        string? parentDir = Path.GetDirectoryName(fullInstallerPath);
         if (string.IsNullOrEmpty(parentDir))
         {
             errorMessage = "Invalid installer directory.";
             return false;
         }
 
-        var parentInfo = new DirectoryInfo(parentDir);
-        if (!parentInfo.Exists || (parentInfo.Attributes & FileAttributes.ReparsePoint) != 0)
+        if (!SafeFileOps.TryResolveTrustedDirectory(parentDir, out _, out string? parentTrustReason) ||
+            SafeFileOps.IsReparsePoint(fullInstallerPath))
         {
-            errorMessage = "Refusing to launch installer from a reparse point directory.";
+            errorMessage = $"Refusing to launch installer from an untrusted directory or reparse point: {parentTrustReason}";
             return false;
         }
 
         try
         {
+            // Keep a non-writable share handle open across re-verification and Process.Start
+            // to close the TOCTOU window in the staging directory.
+            using var lockStream = new FileStream(
+                fullInstallerPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read);
+
+            if (!VerifiedInstallerHashes.TryGetValue(fullInstallerPath, out string? expectedHash))
+            {
+                errorMessage = "Refusing to launch installer: no verified SHA-256 hash is registered for this path.";
+                return false;
+            }
+
+            VerifyStreamSha256(lockStream, expectedHash);
+
             var setupPsi = new ProcessStartInfo
             {
-                FileName = verifiedInstallerPath,
+                FileName = fullInstallerPath,
                 Arguments = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /relaunch=1",
                 UseShellExecute = true
             };
@@ -351,12 +445,9 @@ public sealed class UpdateService : IUpdateService
             // once the Inno Setup process finishes.
             try
             {
-                string defaultInstalledExe = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                    "Pilgrim Cleaner",
-                    "PilgrimCleaner.exe");
+                string installedExe = ResolveRelaunchExecutablePath();
 
-                string script = BuildRelaunchScript(setupProcess.Id, parentDir, defaultInstalledExe);
+                string script = BuildRelaunchScript(setupProcess.Id, parentDir, installedExe);
                 var watcherPsi = new ProcessStartInfo
                 {
                     FileName = SystemTools.PowerShell,
@@ -372,41 +463,63 @@ public sealed class UpdateService : IUpdateService
                 Debug.WriteLine($"Update cleanup/relaunch watcher warning: {watcherEx.Message}");
             }
 
+            VerifiedInstallerHashes.TryRemove(fullInstallerPath, out _);
             return true;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // ERROR_CANCELLED (UAC prompt declined)
         {
+            VerifiedInstallerHashes.TryRemove(fullInstallerPath, out _);
             errorMessage = "Administrator permission (UAC) was declined. Update cancelled.";
             return false;
         }
         catch (Exception ex)
         {
+            VerifiedInstallerHashes.TryRemove(fullInstallerPath, out _);
             errorMessage = $"Failed to launch installer: {ex.Message}";
             return false;
         }
     }
 
+    private static string ResolveRelaunchExecutablePath()
+    {
+        // Inno Setup always installs machine-wide under Program Files. Never relaunch an arbitrary
+        // user-writable portable path from an elevated watcher process.
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            "Pilgrim Cleaner",
+            "PilgrimCleaner.exe");
+    }
+
     /// <summary>
     /// Builds an injection-safe PowerShell script that waits for the installer PID to finish,
-    /// cleans up the staging folder, and starts PilgrimCleaner.exe if Inno Setup did not already relaunch it.
-    /// External strings are passed exclusively as Base64 literals.
+    /// cleans up the staging folder without following reparse points, and starts PilgrimCleaner.exe
+    /// if Inno Setup did not already relaunch it. External strings are passed exclusively as Base64 literals.
     /// </summary>
     public static string BuildRelaunchScript(int setupProcessId, string stagingDirectory, string installedExePath)
     {
         string dirB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(stagingDirectory ?? string.Empty));
         string exeB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(installedExePath ?? string.Empty));
+        string assetB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(InstallerAssetName));
 
         return $@"
 $ErrorActionPreference = 'SilentlyContinue'
 $setupPid = {setupProcessId}
 $stagingDir = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{dirB64}'))
 $exePath = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{exeB64}'))
+$assetName = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{assetB64}'))
 
 Wait-Process -Id $setupPid -Timeout 600 -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
 
-if ($stagingDir -and (Test-Path -LiteralPath $stagingDir)) {{
-    Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+if ($stagingDir) {{
+    $di = [System.IO.DirectoryInfo]::new($stagingDir)
+    if ($di.Exists -and -not ($di.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {{
+        $installerFile = [System.IO.FileInfo]::new([System.IO.Path]::Combine($di.FullName, $assetName))
+        if ($installerFile.Exists -and -not ($installerFile.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {{
+            $installerFile.Delete()
+        }}
+        $di.Delete($false)
+    }}
 }}
 
 if (-not (Get-Process -Name 'PilgrimCleaner' -ErrorAction SilentlyContinue)) {{
@@ -496,7 +609,30 @@ if (-not (Get-Process -Name 'PilgrimCleaner' -ErrorAction SilentlyContinue)) {{
         }
 
         string host = uri.Host.ToLowerInvariant();
-        return host is "github.com" or "api.github.com" or "objects.githubusercontent.com";
+        string path = uri.AbsolutePath;
+
+        return host switch
+        {
+            "github.com" => path.StartsWith(RepositoryReleasesPathPrefix, StringComparison.OrdinalIgnoreCase),
+            "api.github.com" => path.StartsWith(RepositoryApiPathPrefix, StringComparison.OrdinalIgnoreCase),
+            _ => false
+        };
+    }
+
+    public static bool IsTrustedGitHubDownloadRedirectUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+        {
+            return false;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string host = uri.Host.ToLowerInvariant();
+        return host is "objects.githubusercontent.com" or "release-assets.githubusercontent.com";
     }
 
     public static bool IsValidSha256Hex(string? hex)
@@ -524,13 +660,11 @@ if (-not (Get-Process -Name 'PilgrimCleaner' -ErrorAction SilentlyContinue)) {{
     {
         try
         {
-            if (File.Exists(filePath))
+            if (SafeFileOps.TryResolveTrustedDirectory(dirPath, out string? dirFinal, out _) && dirFinal != null)
             {
-                File.Delete(filePath);
-            }
-            if (Directory.Exists(dirPath))
-            {
-                Directory.Delete(dirPath, recursive: false);
+                string expectedFileFinal = Path.Combine(dirFinal, Path.GetFileName(filePath));
+                SafeFileOps.DeleteFileIfAt(filePath, expectedFileFinal);
+                SafeFileOps.DeleteEmptyDirectoryIfAt(dirPath, dirFinal);
             }
         }
         catch (Exception ex)

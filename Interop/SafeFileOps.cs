@@ -57,6 +57,7 @@ public static class SafeFileOps
     private const int ERROR_LOCK_VIOLATION = 33;
     private const int ERROR_NOT_SUPPORTED = 50;
     private const int ERROR_INVALID_PARAMETER = 87;
+    private const int ERROR_DIR_NOT_EMPTY = 145;
 
     private const int FileBasicInfoClass = 0;
     private const int FileDispositionInfoClass = 4;
@@ -64,7 +65,9 @@ public static class SafeFileOps
     private const uint FILE_DISPOSITION_FLAG_DELETE = 0x00000001;
     private const uint FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE = 0x00000010;
     private const uint FILE_ATTRIBUTE_READONLY = 0x00000001;
+    private const uint FILE_ATTRIBUTE_DIRECTORY = 0x00000010;
     private const uint FILE_ATTRIBUTE_NORMAL = 0x00000080;
+    private const uint FILE_ATTRIBUTE_REPARSE_POINT = 0x00000400;
 
     private const int SE_FILE_OBJECT = 1;
     private const uint OWNER_SECURITY_INFORMATION = 0x00000001;
@@ -224,6 +227,244 @@ public static class SafeFileOps
 
             return (false, DescribeError(error));
         }
+    }
+
+    /// <summary>
+    /// Deletes an empty directory at <paramref name="fullPath"/> only if the opened handle is a real
+    /// non-reparse directory whose resolved final path matches <paramref name="expectedFinalPath"/>.
+    /// </summary>
+    public static (bool Success, string? SkipReason) DeleteEmptyDirectoryIfAt(string fullPath, string expectedFinalPath)
+    {
+        string extended = ToExtendedPath(fullPath);
+        uint flags = FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT;
+
+        var handle = CreateFileW(extended, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
+            FILE_SHARE_READ_WRITE_DELETE, IntPtr.Zero, OPEN_EXISTING, flags, IntPtr.Zero);
+        if (handle.IsInvalid && Marshal.GetLastWin32Error() == ERROR_ACCESS_DENIED)
+        {
+            handle.Dispose();
+            handle = CreateFileW(extended, DELETE | FILE_READ_ATTRIBUTES,
+                FILE_SHARE_READ_WRITE_DELETE, IntPtr.Zero, OPEN_EXISTING, flags, IntPtr.Zero);
+        }
+
+        using (handle)
+        {
+            if (handle.IsInvalid)
+            {
+                int openError = Marshal.GetLastWin32Error();
+                if (openError is ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND)
+                    return (true, null);
+                return (false, DescribeError(openError));
+            }
+
+            uint size = (uint)Marshal.SizeOf<FILE_BASIC_INFO>();
+            if (!GetFileInformationByHandleEx(handle, FileBasicInfoClass, out var basicInfo, size))
+                return (false, "Skipped: could not inspect directory attributes.");
+
+            if ((basicInfo.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0)
+                return (false, "Skipped: directory is a junction or symbolic link.");
+
+            if ((basicInfo.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+                return (false, "Skipped: target is not a directory.");
+
+            string? actual = GetFinalPath(handle);
+            if (actual == null)
+                return (false, "Suppressed: could not resolve the real location of the directory.");
+
+            string trimmedActual = Path.TrimEndingDirectorySeparator(actual);
+            string trimmedExpected = Path.TrimEndingDirectorySeparator(expectedFinalPath);
+            if (!string.Equals(trimmedActual, trimmedExpected, StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, "Skipped: directory path now leads to a different location than during verification.");
+            }
+
+            uint dispositionFlags = FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE;
+            if (SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref dispositionFlags, sizeof(uint)))
+                return (true, null);
+
+            int error = Marshal.GetLastWin32Error();
+            if (error is ERROR_INVALID_PARAMETER or ERROR_NOT_SUPPORTED or ERROR_INVALID_FUNCTION)
+            {
+                ClearReadOnlyAttribute(handle);
+                byte deleteFile = 1;
+                if (SetFileInformationByHandle(handle, FileDispositionInfoClass, ref deleteFile, 1))
+                    return (true, null);
+                error = Marshal.GetLastWin32Error();
+            }
+
+            if (error == ERROR_DIR_NOT_EMPTY)
+                return (false, "Directory is not empty.");
+
+            return (false, DescribeError(error));
+        }
+    }
+
+    /// <summary>
+    /// Recursively deletes a directory tree without following junctions or symbolic links,
+    /// verifying every file and subdirectory against its resolved parent final path.
+    /// </summary>
+    public static (int DeletedFiles, int DeletedDirs, int FailedCount) SafeDeleteDirectoryTree(
+        string rootPath,
+        bool deleteRoot = true,
+        CancellationToken ct = default)
+    {
+        if (!TryResolveTrustedDirectory(rootPath, out string? rootFinal, out _) || rootFinal == null)
+            return (0, 0, 1);
+
+        int deletedFiles = 0;
+        int deletedDirs = 0;
+        int failedCount = 0;
+
+        var visitedDirs = new List<(string DirPath, string ExpectedFinal)>();
+        var pending = new Stack<(string DirPath, string ExpectedFinal)>();
+        pending.Push((Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath)), rootFinal));
+
+        while (pending.Count > 0)
+        {
+            if (ct.IsCancellationRequested) break;
+
+            var (currentDir, currentFinal) = pending.Pop();
+
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.EnumerateFiles(currentDir, "*", SearchOption.TopDirectoryOnly).ToList();
+            }
+            catch
+            {
+                failedCount++;
+                continue;
+            }
+
+            foreach (var file in files)
+            {
+                if (ct.IsCancellationRequested) break;
+                if (IsReparsePoint(file))
+                {
+                    failedCount++;
+                    continue;
+                }
+
+                string expectedFileFinal = Path.Combine(currentFinal, Path.GetFileName(file));
+                var (ok, _) = DeleteFileIfAt(file, expectedFileFinal);
+                if (ok)
+                    deletedFiles++;
+                else
+                    failedCount++;
+            }
+
+            IEnumerable<string> children;
+            try
+            {
+                children = Directory.EnumerateDirectories(currentDir, "*", SearchOption.TopDirectoryOnly).ToList();
+            }
+            catch
+            {
+                failedCount++;
+                continue;
+            }
+
+            foreach (var child in children)
+            {
+                if (ct.IsCancellationRequested) break;
+                if (IsReparsePoint(child))
+                {
+                    failedCount++;
+                    continue;
+                }
+
+                string expectedChildFinal = Path.Combine(currentFinal, Path.GetFileName(child));
+                if (!TryResolveTrustedDirectory(child, out string? actualChildFinal, out _) ||
+                    actualChildFinal == null ||
+                    !string.Equals(actualChildFinal, expectedChildFinal, StringComparison.OrdinalIgnoreCase))
+                {
+                    failedCount++;
+                    continue;
+                }
+
+                visitedDirs.Add((child, actualChildFinal));
+                pending.Push((child, actualChildFinal));
+            }
+        }
+
+        // Delete collected subdirectories bottom-up using handle verification.
+        for (int i = visitedDirs.Count - 1; i >= 0; i--)
+        {
+            var (dirPath, expectedFinal) = visitedDirs[i];
+            var (ok, _) = DeleteEmptyDirectoryIfAt(dirPath, expectedFinal);
+            if (ok)
+                deletedDirs++;
+            else
+                failedCount++;
+        }
+
+        if (deleteRoot && !ct.IsCancellationRequested)
+        {
+            var (ok, _) = DeleteEmptyDirectoryIfAt(rootPath, rootFinal);
+            if (ok)
+                deletedDirs++;
+            else
+                failedCount++;
+        }
+
+        return (deletedFiles, deletedDirs, failedCount);
+    }
+
+    /// <summary>
+    /// Computes total file bytes and file count below <paramref name="rootPath"/> without following
+    /// junctions or symbolic links, bounded by <paramref name="maxDepth"/>.
+    /// </summary>
+    public static (long TotalBytes, int FileCount) SafeMeasureDirectory(string rootPath, int maxDepth = 16)
+    {
+        if (!TryResolveTrustedDirectory(rootPath, out _, out _))
+            return (0, 0);
+
+        long totalBytes = 0;
+        int fileCount = 0;
+        var pending = new Stack<(string DirPath, int Depth)>();
+        pending.Push((rootPath, 0));
+
+        while (pending.Count > 0)
+        {
+            var (current, depth) = pending.Pop();
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(current, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (IsReparsePoint(file)) continue;
+                    try
+                    {
+                        totalBytes += new FileInfo(file).Length;
+                        fileCount++;
+                    }
+                    catch
+                    {
+                        // Skip inaccessible files during sizing
+                    }
+                }
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (depth >= maxDepth) continue;
+
+            try
+            {
+                foreach (var subDir in Directory.EnumerateDirectories(current, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (IsReparsePoint(subDir)) continue;
+                    pending.Push((subDir, depth + 1));
+                }
+            }
+            catch
+            {
+                // Skip inaccessible subdirectories during sizing
+            }
+        }
+
+        return (totalBytes, fileCount);
     }
 
     /// <summary>Returns true if the item at <paramref name="path"/> is a junction or symbolic link.</summary>

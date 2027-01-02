@@ -20,6 +20,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -56,6 +57,34 @@ public class AppManagerService : IAppManagerService
 
     // Inventory from the last scan, used to avoid deleting folders that other installed apps still use.
     private List<AppItemModel> _lastInventory = [];
+
+    private readonly string? _localAppDataOverride;
+    private readonly string? _appDataOverride;
+    private readonly string? _programDataOverride;
+
+    public AppManagerService() : this(null, null, null) { }
+
+    internal AppManagerService(string? localAppDataOverride, string? appDataOverride, string? programDataOverride)
+    {
+        _localAppDataOverride = localAppDataOverride;
+        _appDataOverride = appDataOverride;
+        _programDataOverride = programDataOverride;
+    }
+
+    private string GetLocalAppDataRoot() =>
+        string.IsNullOrWhiteSpace(_localAppDataOverride)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : _localAppDataOverride;
+
+    private string GetAppDataRoot() =>
+        string.IsNullOrWhiteSpace(_appDataOverride)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
+            : _appDataOverride;
+
+    private string GetProgramDataRoot() =>
+        string.IsNullOrWhiteSpace(_programDataOverride)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
+            : _programDataOverride;
 
     public async Task<List<AppItemModel>> GetInstalledApplicationsAsync(CancellationToken ct = default)
     {
@@ -252,7 +281,7 @@ public class AppManagerService : IAppManagerService
                     InstallLocation = installLocation,
                     IsPackagedApp = true,
                     PackageFullName = packageFullName,
-                    UninstallString = $"powershell.exe -Command \"Remove-AppxPackage -Package '{packageFullName}'\"",
+                    UninstallString = $"AppX Package: {packageFullName}",
                     Category = "Windows Store App"
                 };
             }
@@ -276,10 +305,12 @@ public class AppManagerService : IAppManagerService
                 {
                     // Store apps are removed per user and need no elevation. Running this "as administrator"
                     // would remove the package for the admin account instead of the signed-in user.
+                    string script = BuildRemoveAppxScript(app.PackageFullName);
                     var psi = new ProcessStartInfo
                     {
                         FileName = SystemTools.PowerShell,
-                        Arguments = $"-NoProfile -NonInteractive -Command \"Remove-AppxPackage -Package '{app.PackageFullName}'\"",
+                        Arguments = "-NoProfile -NonInteractive -EncodedCommand " +
+                                    Convert.ToBase64String(Encoding.Unicode.GetBytes(script)),
                         UseShellExecute = false,
                         CreateNoWindow = true
                     };
@@ -410,9 +441,9 @@ public class AppManagerService : IAppManagerService
             // steer the candidate paths.
             if (!IsSafeFolderName(app.DisplayName)) return leftovers;
 
-            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            string localAppData = GetLocalAppDataRoot();
+            string appData = GetAppDataRoot();
+            string programData = GetProgramDataRoot();
 
             var candidatePaths = new List<string>
             {
@@ -445,7 +476,7 @@ public class AppManagerService : IAppManagerService
             foreach (var path in candidatePaths.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (IsPathSafeForLeftoverTarget(path) && Directory.Exists(path) &&
-                    !SafeFileOps.IsReparsePoint(path) && !IsUsedByAnotherInstalledApp(path, app))
+                    SafeFileOps.TryResolveTrustedDirectory(path, out _, out _) && !IsUsedByAnotherInstalledApp(path, app))
                 {
                     long size = CalculateDirectorySize(path, 10);
                     int fileCount = CountDirectoryFiles(path);
@@ -481,11 +512,16 @@ public class AppManagerService : IAppManagerService
                 {
                     if (Directory.Exists(item.FolderPath))
                     {
-                        Directory.Delete(item.FolderPath, true);
+                        var (_, _, failedCount) = SafeFileOps.SafeDeleteDirectoryTree(item.FolderPath, deleteRoot: true, ct);
+                        if (failedCount > 0)
+                        {
+                            anyFailed = true;
+                        }
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Debug.WriteLine($"Failed to delete leftover folder '{item.FolderPath}': {ex.Message}");
                     anyFailed = true;
                 }
             }
@@ -494,14 +530,14 @@ public class AppManagerService : IAppManagerService
         }, ct);
     }
 
-    private static bool IsPathSafeForLeftoverTarget(string path)
+    private bool IsPathSafeForLeftoverTarget(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
 
         string normalized = Path.GetFullPath(path).TrimEnd('\\');
-        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData).TrimEnd('\\');
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData).TrimEnd('\\');
-        string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData).TrimEnd('\\');
+        string localAppData = GetLocalAppDataRoot().TrimEnd('\\');
+        string appData = GetAppDataRoot().TrimEnd('\\');
+        string programData = GetProgramDataRoot().TrimEnd('\\');
         string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles).TrimEnd('\\');
         string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86).TrimEnd('\\');
         string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\');
@@ -543,13 +579,13 @@ public class AppManagerService : IAppManagerService
                !SharedFolderNames.Contains(trimmed);
     }
 
-    private static bool IsInsideUserAppData(string path)
+    private bool IsInsideUserAppData(string path)
     {
         try
         {
             string normalized = Path.GetFullPath(path).TrimEnd('\\');
-            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData).TrimEnd('\\');
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData).TrimEnd('\\');
+            string localAppData = GetLocalAppDataRoot().TrimEnd('\\');
+            string appData = GetAppDataRoot().TrimEnd('\\');
             return normalized.StartsWith(localAppData + "\\", StringComparison.OrdinalIgnoreCase) ||
                    normalized.StartsWith(appData + "\\", StringComparison.OrdinalIgnoreCase);
         }
@@ -621,29 +657,27 @@ public class AppManagerService : IAppManagerService
 
     private static long CalculateDirectorySize(string path, int maxDepth)
     {
-        long total = 0;
-        try
-        {
-            var dirInfo = new DirectoryInfo(path);
-            foreach (var file in dirInfo.EnumerateFiles("*", SearchOption.AllDirectories))
-            {
-                try { total += file.Length; } catch { }
-            }
-        }
-        catch { }
-        return total;
+        var (totalBytes, _) = SafeFileOps.SafeMeasureDirectory(path, maxDepth);
+        return totalBytes;
     }
 
     private static int CountDirectoryFiles(string path)
     {
-        try
-        {
-            return Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Count();
-        }
-        catch
-        {
-            return 0;
-        }
+        var (_, fileCount) = SafeFileOps.SafeMeasureDirectory(path, 16);
+        return fileCount;
+    }
+
+    /// <summary>
+    /// Builds an injection-safe PowerShell script for removing an AppX/MSIX package.
+    /// The package name is passed exclusively as a Base64 literal.
+    /// </summary>
+    public static string BuildRemoveAppxScript(string packageFullName)
+    {
+        string pkgB64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(packageFullName ?? string.Empty));
+        return $@"
+$pkg = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{pkgB64}'))
+Remove-AppxPackage -Package $pkg -ErrorAction Stop
+";
     }
 
     private static string CleanPublisher(string raw)
@@ -796,6 +830,17 @@ public class AppManagerService : IAppManagerService
         }
 
         string psPath = root + subKey;
-        return $"Remove-Item -Path \"{psPath}\" -Recurse -Force";
+        if (psPath.Any(c => char.IsControl(c)))
+            return string.Empty;
+
+        // PowerShell 5.1 treats ASCII ' and Unicode typographic single quotes as string delimiters.
+        string escaped = psPath
+            .Replace("'", "''")
+            .Replace("\u2018", "\u2018\u2018")
+            .Replace("\u2019", "\u2019\u2019")
+            .Replace("\u201A", "\u201A\u201A")
+            .Replace("\u201B", "\u201B\u201B");
+
+        return $"Remove-Item -LiteralPath '{escaped}' -Recurse -Force";
     }
 }

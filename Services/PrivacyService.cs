@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -167,41 +168,74 @@ public class PrivacyService : IPrivacyService
         }, ct);
     }
 
-    private static (int Count, long Bytes, List<PrivacyTraceItemModel> Traces) AuditFolder(string path, bool recursive)
+    internal static (int Count, long Bytes, List<PrivacyTraceItemModel> Traces) AuditFolder(string path, bool recursive)
     {
         int count = 0;
         long bytes = 0;
         var traces = new List<PrivacyTraceItemModel>();
 
         if (!Directory.Exists(path)) return (0, 0, traces);
-
-        try
+        if (!SafeFileOps.TryResolveTrustedDirectory(path, out _, out string? reason))
         {
-            var opt = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            foreach (var file in Directory.EnumerateFiles(path, "*.*", opt))
-            {
-                try
-                {
-                    var fi = new FileInfo(file);
-                    count++;
-                    bytes += fi.Length;
+            Debug.WriteLine($"Privacy audit skipped untrusted directory '{path}': {reason}");
+            return (0, 0, traces);
+        }
 
-                    // Keep top 250 traces for snappy UI rendering
-                    if (traces.Count < 250)
+        var pending = new Stack<string>();
+        pending.Push(path);
+
+        while (pending.Count > 0)
+        {
+            string current = pending.Pop();
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(current, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (SafeFileOps.IsReparsePoint(file)) continue;
+                    try
                     {
-                        traces.Add(new PrivacyTraceItemModel
+                        var fi = new FileInfo(file);
+                        count++;
+                        bytes += fi.Length;
+
+                        // Keep top 250 traces for snappy UI rendering
+                        if (traces.Count < 250)
                         {
-                            FileName = fi.Name,
-                            FilePath = fi.FullName,
-                            SizeBytes = fi.Length,
-                            LastAccessed = fi.LastWriteTime
-                        });
+                            traces.Add(new PrivacyTraceItemModel
+                            {
+                                FileName = fi.Name,
+                                FilePath = fi.FullName,
+                                SizeBytes = fi.Length,
+                                LastAccessed = fi.LastWriteTime
+                            });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Privacy audit skipped file '{file}': {ex.Message}");
                     }
                 }
-                catch { }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Privacy audit skipped directory '{current}': {ex.Message}");
+            }
+
+            if (!recursive) continue;
+
+            try
+            {
+                foreach (var child in Directory.EnumerateDirectories(current, "*", SearchOption.TopDirectoryOnly))
+                {
+                    if (SafeFileOps.IsReparsePoint(child)) continue;
+                    pending.Push(child);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Privacy audit could not enumerate subdirectories in '{current}': {ex.Message}");
             }
         }
-        catch { }
 
         return (count, bytes, traces);
     }
@@ -289,25 +323,74 @@ public class PrivacyService : IPrivacyService
         return count;
     }
 
-    private static int PurgeFolder(string path, bool recursive)
+    internal static int PurgeFolder(string path, bool recursive)
     {
         int purged = 0;
         if (!Directory.Exists(path)) return 0;
-
-        try
+        if (!SafeFileOps.TryResolveTrustedDirectory(path, out string? rootFinal, out string? reason) || rootFinal == null)
         {
-            var opt = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            foreach (var file in Directory.EnumerateFiles(path, "*.*", opt))
+            Debug.WriteLine($"Privacy purge skipped untrusted directory '{path}': {reason}");
+            return 0;
+        }
+
+        var pending = new Stack<(string DirPath, string ExpectedFinal)>();
+        pending.Push((Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), rootFinal));
+
+        while (pending.Count > 0)
+        {
+            var (currentDir, currentFinal) = pending.Pop();
+            List<string> files;
+            try
             {
-                try
+                files = Directory.EnumerateFiles(currentDir, "*", SearchOption.TopDirectoryOnly).ToList();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Privacy purge could not enumerate files in '{currentDir}': {ex.Message}");
+                continue;
+            }
+
+            foreach (var file in files)
+            {
+                if (SafeFileOps.IsReparsePoint(file)) continue;
+                string expectedFileFinal = Path.Combine(currentFinal, Path.GetFileName(file));
+                var (ok, skipReason) = SafeFileOps.DeleteFileIfAt(file, expectedFileFinal);
+                if (ok)
                 {
-                    File.Delete(file);
                     purged++;
                 }
-                catch { }
+                else
+                {
+                    Debug.WriteLine($"Privacy purge skipped '{file}': {skipReason}");
+                }
+            }
+
+            if (!recursive) continue;
+
+            List<string> children;
+            try
+            {
+                children = Directory.EnumerateDirectories(currentDir, "*", SearchOption.TopDirectoryOnly).ToList();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Privacy purge could not enumerate subdirectories in '{currentDir}': {ex.Message}");
+                continue;
+            }
+
+            foreach (var child in children)
+            {
+                if (SafeFileOps.IsReparsePoint(child)) continue;
+                string expectedChildFinal = Path.Combine(currentFinal, Path.GetFileName(child));
+                if (!SafeFileOps.TryResolveTrustedDirectory(child, out string? actualChildFinal, out _) ||
+                    actualChildFinal == null ||
+                    !string.Equals(actualChildFinal, expectedChildFinal, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                pending.Push((child, actualChildFinal));
             }
         }
-        catch { }
 
         return purged;
     }
