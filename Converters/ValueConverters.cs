@@ -167,3 +167,22 @@ public class GreaterThanZeroToVisibilityConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+public class IconKeyToSymbolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is string key &&
+            !string.IsNullOrWhiteSpace(key) &&
+            Enum.TryParse<Wpf.Ui.Controls.SymbolRegular>(key, ignoreCase: true, out var symbol))
+        {
+            return symbol;
+        }
+        return Wpf.Ui.Controls.SymbolRegular.Document24;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}

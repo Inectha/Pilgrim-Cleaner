@@ -53,6 +53,11 @@ jobs:
           $modules = $modulesRaw | ConvertFrom-Json
           if (-not $modules) { throw "pilgrim modules --json returned empty JSON" }
 
+          $appsRaw = & $pilgrim apps --json --no-store
+          if ($LASTEXITCODE -ne 0) { throw "pilgrim apps --json --no-store failed with exit code $LASTEXITCODE" }
+          $apps = $appsRaw | ConvertFrom-Json
+          if ($apps.schemaVersion -ne 1 -or $apps.command -ne 'apps') { throw "Unexpected pilgrim apps JSON payload" }
+
           # Unattended destructive clean without --force MUST refuse (exit 4)
           $PSNativeCommandUseErrorActionPreference = $false
           & $pilgrim clean --json 2>$null | Out-Null
@@ -89,6 +94,22 @@ jobs:
       - name: Build Release Packages
         shell: pwsh
         run: ./build-release.ps1 -Version 0.0.0 -RequireInstaller
+
+      - name: Verify WPF-Free Server Core CLI Bundle
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'dist/PilgrimCleaner-CLI-v0.0.0-Windows-x64.zip')) {
+            throw "Server Core CLI ZIP missing"
+          }
+          foreach ($forbidden in 'PilgrimCleaner.exe', 'Wpf.Ui.dll', 'PresentationFramework.dll') {
+            if (Test-Path "dist/PilgrimCleaner-CLI/$forbidden") {
+              throw "WPF dependency '$forbidden' leaked into CLI-only bundle"
+            }
+          }
+          $runtimeCfg = Get-Content 'dist/PilgrimCleaner-CLI/pilgrim.runtimeconfig.json' -Raw
+          if ($runtimeCfg -match 'Microsoft\.WindowsDesktop\.App') {
+            throw "CLI-only pilgrim.runtimeconfig.json must NOT require Microsoft.WindowsDesktop.App"
+          }
 
       - name: Verify CycloneDX SBOM Generation
         shell: pwsh

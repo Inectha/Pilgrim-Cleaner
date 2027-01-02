@@ -49,6 +49,7 @@ public partial class MainViewModel : ObservableObject
     public PrivacyViewModel Privacy { get; } = new();
     public SchedulerViewModel Scheduler { get; } = new();
     public HelpViewModel Help { get; } = new();
+    public SettingsViewModel Settings { get; } = new();
 
     [ObservableProperty]
     private AppEngineState _state = AppEngineState.Idle;
@@ -271,6 +272,10 @@ public partial class MainViewModel : ObservableObject
         else if (viewName == "Privacy" && Privacy.Targets.Count == 0)
         {
             _ = Privacy.AuditPrivacyCommand.ExecuteAsync(null);
+        }
+        else if (viewName == "Settings")
+        {
+            Settings.RefreshPolicyAndExclusionsCommand.Execute(null);
         }
     }
 

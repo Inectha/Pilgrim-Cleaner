@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.0" />
     <PackageVersion Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 </Project>

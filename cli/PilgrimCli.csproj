@@ -5,7 +5,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UseWPF>true</UseWPF>
+    <UseWPF>false</UseWPF>
     <AssemblyName>pilgrim</AssemblyName>
     <RootNamespace>LuminaCleaner.Cli</RootNamespace>
     <ApplicationIcon>..\Assets\app.ico</ApplicationIcon>
@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PilgrimCleaner.csproj" />
+    <ProjectReference Include="..\Core\PilgrimCleaner.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
