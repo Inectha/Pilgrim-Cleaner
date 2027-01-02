@@ -78,7 +78,7 @@ dotnet run --project Tests/PilgrimCleaner.Tests.csproj      # must end with "ALL
   - nullable reference types enabled.
 - Keep the GPL license header at the top of new `.cs` files.
 - Do not swallow exceptions with empty `catch { }` in new code. Report a skip reason or log it.
-- UI colors: Pilgrim Cyan `#00E5FF`, Emerald `#00FF9D`, Slate `#94A3B8`, Dark `#0C1522`.
+- UI colors (Material 3 Cobalt + Windows 11 Acrylic from `App.xaml`): Deep Blue `#0B57D0`, Cobalt `#2575FC`, Teal `#4C8DF6`, Cyan/Ice `#A8C7FA` / `#D3E3FD`, Mint `#81C995`, Dark/Surface `#B80B0F17` / `#A6121926`.
 
 ## Git and pull requests
 
@@ -97,3 +97,5 @@ dotnet run --project Tests/PilgrimCleaner.Tests.csproj      # must end with "ALL
 - Prefer the smallest change that solves the problem. Do not reformat or rename unrelated code.
 - Do not invent APIs, GitHub Actions or packages. Check that they exist; a non-existent action broke every release before.
 - If a request conflicts with the safety rules above, stop and say so instead of working around them.
+- Antigravity workspace team: see [`.agents/TEAM.md`](.agents/TEAM.md) for the 11 specialist agents, reusable skills (including `/vergadering` and `/full-project-audit`), scoped glob rules, and the `PreToolUse` safety guardrail hook.
+- Major features, architectural changes, and strategy shifts should go through `/vergadering` first so all 11 specialists (including the open rondvraag) are consulted; never claim unanimity without consulting every role.
