@@ -23,4 +23,5 @@ public interface IHelpService
 {
     IReadOnlyList<HelpArticleModel> GetAllArticles();
     IReadOnlyList<HelpArticleModel> SearchArticles(string query, string categoryFilter);
+    void SetLocalizer(System.Func<string, string?>? localizer) { }
 }

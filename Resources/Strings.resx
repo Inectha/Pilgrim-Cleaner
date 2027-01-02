@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Nav_Section_Storage" xml:space="preserve"><value>STORAGE &amp; CLEANUP</value></data>
+  <data name="Nav_Section_System" xml:space="preserve"><value>SYSTEM MANAGEMENT</value></data>
+  <data name="Nav_Section_Vitals" xml:space="preserve"><value>VITALS &amp; PRIVACY</value></data>
+  <data name="Nav_Section_Diagnostics" xml:space="preserve"><value>DIAGNOSTICS &amp; SETTINGS</value></data>
+  <data name="Nav_Dashboard" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="Nav_Modules" xml:space="preserve"><value>Storage Modules</value></data>
+  <data name="Nav_SpaceLens" xml:space="preserve"><value>Space Lens</value></data>
+  <data name="Nav_Duplicates" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Nav_Applications" xml:space="preserve"><value>Applications</value></data>
+  <data name="Nav_Drivers" xml:space="preserve"><value>Driver Health</value></data>
+  <data name="Nav_Startup" xml:space="preserve"><value>Startup Boot</value></data>
+  <data name="Nav_Telemetry" xml:space="preserve"><value>System Vitals</value></data>
+  <data name="Nav_Privacy" xml:space="preserve"><value>Privacy Shield</value></data>
+  <data name="Nav_Terminal" xml:space="preserve"><value>Action Terminal</value></data>
+  <data name="Nav_Scheduler" xml:space="preserve"><value>Automation</value></data>
+  <data name="Nav_Help" xml:space="preserve"><value>User Manual &amp; Help</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings &amp; Policy</value></data>
+  <data name="Nav_About" xml:space="preserve"><value>About Pilgrim</value></data>
+  <data name="Console_LiveStatus" xml:space="preserve"><value>LIVE CONSOLE STATUS:</value></data>
+  <data name="Console_ToggleTooltip" xml:space="preserve"><value>Toggle Action Log Drawer</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Settings &amp; Enterprise Policy</value></data>
+  <data name="Settings_Subtitle" xml:space="preserve"><value>Read-only view of HKLM Group Policy / MDM guardrails, machine exclusions, interface language, and update verification.</value></data>
+  <data name="Settings_RefreshPolicy" xml:space="preserve"><value>Refresh Policy</value></data>
+  <data name="Settings_Language_Title" xml:space="preserve"><value>Interface Language</value></data>
+  <data name="Settings_Language_Hint" xml:space="preserve"><value>Applies immediately to the GUI and User Manual. Sysadmin CLI, JSON, and Event Log always remain English (InvariantCulture).</value></data>
+  <data name="Settings_Language_Auto" xml:space="preserve"><value>Auto (System)</value></data>
+  <data name="Settings_Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_Language_Dutch" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Settings_Policy_Title" xml:space="preserve"><value>Organization Policy (HKLM Only)</value></data>
+  <data name="Settings_Policy_EnforcedProfile" xml:space="preserve"><value>Enforced Profile</value></data>
+  <data name="Settings_Policy_MinAge" xml:space="preserve"><value>Minimum Temp Age Floor</value></data>
+  <data name="Settings_Policy_UpdateChecks" xml:space="preserve"><value>In-App Update Checks</value></data>
+  <data name="Settings_Policy_DisabledModules" xml:space="preserve"><value>Locked / Disabled Modules</value></data>
+  <data name="Settings_Exclusions_Title" xml:space="preserve"><value>Machine Exclusions (Read-Only Viewer)</value></data>
+  <data name="Settings_Exclusions_Hint" xml:space="preserve"><value>For security, HKCU and AppData exclusion lists are never read. Edit the machine-wide file from an elevated Administrator shell.</value></data>
+  <data name="Settings_Updates_Title" xml:space="preserve"><value>Updates &amp; Runtime</value></data>
+  <data name="Settings_Updates_Check" xml:space="preserve"><value>Check for Updates</value></data>
+  <data name="Settings_Updates_VersionLabel" xml:space="preserve"><value>Version: </value></data>
+  <data name="Settings_Updates_ContextLabel" xml:space="preserve"><value>Context: </value></data>
+  <data name="Settings_Guardrails_Title" xml:space="preserve"><value>Hardcoded Safety Guardrails</value></data>
+  <data name="Settings_Guardrails_Item1" xml:space="preserve"><value>• Zero Registry cleaning — never deletes Registry keys</value></data>
+  <data name="Settings_Guardrails_Item2" xml:space="preserve"><value>• Zero RAM flushing — preserves Windows file cache</value></data>
+  <data name="Settings_Guardrails_Item3" xml:space="preserve"><value>• 24h safety buffer on temporary &amp; browser cache files</value></data>
+  <data name="Settings_Guardrails_Item4" xml:space="preserve"><value>• NTFS junction/symlink defense via SafeFileOps</value></data>
+  <data name="Settings_Guardrails_Item5" xml:space="preserve"><value>• Native Recycle Bin refuses network &amp; USB drives</value></data>
+  <data name="Status_FormatVersion" xml:space="preserve"><value>You are running Pilgrim Cleaner v{0}.</value></data>
+  <data name="Help_Cat_getting_started" xml:space="preserve"><value>Getting Started</value></data>
+  <data name="Help_Cat_safety" xml:space="preserve"><value>Safety &amp; Policies</value></data>
+  <data name="Help_Cat_storage" xml:space="preserve"><value>Storage &amp; Cleanup</value></data>
+  <data name="Help_Cat_system" xml:space="preserve"><value>System Management</value></data>
+  <data name="Help_Cat_vitals" xml:space="preserve"><value>Vitals &amp; Privacy</value></data>
+  <data name="Help_getting_started_Title" xml:space="preserve"><value>1. Introduction &amp; Quick Start Guide</value></data>
+  <data name="Help_getting_started_Summary" xml:space="preserve"><value>An overview of Pilgrim Cleaner, the 3-phase safe maintenance workflow, and keyboard navigation.</value></data>
+  <data name="Help_getting_started_Keywords" xml:space="preserve"><value>start, intro, workflow, keyboard, focus</value></data>
+  <data name="Help_safety_manifesto_Title" xml:space="preserve"><value>2. The Enterprise Safety Manifesto</value></data>
+  <data name="Help_safety_manifesto_Summary" xml:space="preserve"><value>Why Pilgrim Cleaner never tampers with the Registry, never flushes RAM, and enforces a 24-hour age buffer.</value></data>
+  <data name="Help_safety_manifesto_Keywords" xml:space="preserve"><value>safety, manifesto, registry, ram, 24h</value></data>
+  <data name="Help_storage_modules_Title" xml:space="preserve"><value>3. Storage Modules &amp; Safe Cleanup Rules</value></data>
+  <data name="Help_storage_modules_Summary" xml:space="preserve"><value>Detailed breakdown of the 8 core cleaner modules, from System Temp and Browser Caches to Server Logs and DISM WinSxS.</value></data>
+  <data name="Help_storage_modules_Keywords" xml:space="preserve"><value>modules, temp, browser, dism, winsxs</value></data>
+  <data name="Help_space_lens_Title" xml:space="preserve"><value>4. Space Lens: Large &amp; Ancient Files Explorer</value></data>
+  <data name="Help_space_lens_Summary" xml:space="preserve"><value>Visually discover and reclaim storage occupied by massive archives, media, and forgotten downloads.</value></data>
+  <data name="Help_space_lens_Keywords" xml:space="preserve"><value>space lens, large, files, archives</value></data>
+  <data name="Help_duplicate_finder_Title" xml:space="preserve"><value>5. Duplicate File Finder &amp; SHA-256 Engine</value></data>
+  <data name="Help_duplicate_finder_Summary" xml:space="preserve"><value>Identify and remove byte-identical duplicate files with cryptographic 100% precision.</value></data>
+  <data name="Help_duplicate_finder_Keywords" xml:space="preserve"><value>duplicates, sha256, hash, copies</value></data>
+  <data name="Help_app_manager_Title" xml:space="preserve"><value>6. App Manager &amp; Leftover Residue Hunter</value></data>
+  <data name="Help_app_manager_Summary" xml:space="preserve"><value>Inspect installed Win32 software and Windows Apps, execute quiet uninstalls, and purge leftover folders.</value></data>
+  <data name="Help_app_manager_Keywords" xml:space="preserve"><value>apps, uninstaller, win32, appx, leftovers</value></data>
+  <data name="Help_driver_health_Title" xml:space="preserve"><value>7. Driver Health &amp; Certified WHQL Updates</value></data>
+  <data name="Help_driver_health_Summary" xml:space="preserve"><value>Inventory installed hardware drivers and audit official Microsoft WHQL updates directly via Windows Update.</value></data>
+  <data name="Help_driver_health_Keywords" xml:space="preserve"><value>drivers, whql, hardware, windows update</value></data>
+  <data name="Help_startup_accelerator_Title" xml:space="preserve"><value>8. Startup Boot Accelerator</value></data>
+  <data name="Help_startup_accelerator_Summary" xml:space="preserve"><value>Accelerate Windows boot times using native StartupApproved bitmasks without deleting registry keys.</value></data>
+  <data name="Help_startup_accelerator_Keywords" xml:space="preserve"><value>startup, boot, startupapproved</value></data>
+  <data name="Help_system_vitals_Title" xml:space="preserve"><value>9. System Vitals &amp; Hardware Integrity</value></data>
+  <data name="Help_system_vitals_Summary" xml:space="preserve"><value>Real-time CPU telemetry, RAM allocation breakdown, storage volume partitions, and battery wear health.</value></data>
+  <data name="Help_system_vitals_Keywords" xml:space="preserve"><value>vitals, cpu, ram, battery, drives</value></data>
+  <data name="Help_privacy_shield_Title" xml:space="preserve"><value>10. Privacy &amp; Footprint Shield</value></data>
+  <data name="Help_privacy_shield_Summary" xml:space="preserve"><value>Inspect and eradicate Windows Recent Documents, Taskbar Jump Lists, Explorer MRU, and Clipboard traces.</value></data>
+  <data name="Help_privacy_shield_Keywords" xml:space="preserve"><value>privacy, shield, recent, clipboard</value></data>
+  <data name="Help_automation_scheduler_Title" xml:space="preserve"><value>11. Background Automation &amp; Windows 11 Alerts</value></data>
+  <data name="Help_automation_scheduler_Summary" xml:space="preserve"><value>Configure scheduled daily or weekly maintenance in Windows Task Scheduler and native toast notifications.</value></data>
+  <data name="Help_automation_scheduler_Keywords" xml:space="preserve"><value>automation, scheduler, toast, schtasks</value></data>
+  <data name="Help_terminal_and_license_Title" xml:space="preserve"><value>12. Action Terminal, Logs &amp; Open Source License</value></data>
+  <data name="Help_terminal_and_license_Summary" xml:space="preserve"><value>Live operational terminal stream, forensic action logs, and the GNU General Public License v3.</value></data>
+  <data name="Help_terminal_and_license_Keywords" xml:space="preserve"><value>terminal, logs, gpl, license</value></data>
+  <data name="Help_sysadmin_cli_guide_Title" xml:space="preserve"><value>13. Sysadmin CLI (pilgrim.exe) &amp; Windows Server Guide</value></data>
+  <data name="Help_sysadmin_cli_guide_Summary" xml:space="preserve"><value>Headless CLI tool, Windows Server &amp; RDS profiles, JSON telemetry pipelines, Event Log integration, and EDR/AppLocker safety.</value></data>
+  <data name="Help_sysadmin_cli_guide_Keywords" xml:space="preserve"><value>cli, sysadmin, server, rds, json</value></data>
+  <data name="Help_settings_policy_Title" xml:space="preserve"><value>14. Settings, Enterprise Policy &amp; Exclusions</value></data>
+  <data name="Help_settings_policy_Summary" xml:space="preserve"><value>Inspect HKLM Group Policy/MDM guardrails, trusted machine exclusions, interface language, and update verification status.</value></data>
+  <data name="Help_settings_policy_Keywords" xml:space="preserve"><value>settings, policy, hklm, exclusions, language</value></data>
+</root>

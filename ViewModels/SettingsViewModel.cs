@@ -34,6 +34,20 @@ public partial class SettingsViewModel : ObservableObject
 {
     private readonly string? _machineExclusionsPathOverride;
     private readonly EnterprisePolicyModel? _injectedPolicy;
+    private readonly UserPreferencesService _preferencesService;
+    private bool _suppressLanguageSave;
+
+    public sealed record LanguageOption(string Code, string DisplayName);
+
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; } =
+    [
+        new("auto", "Auto (System)"),
+        new("en", "English"),
+        new("nl", "Nederlands")
+    ];
+
+    [ObservableProperty]
+    private string _selectedLanguage = "auto";
 
     [ObservableProperty]
     private bool _isPolicyManaged;
@@ -81,15 +95,31 @@ public partial class SettingsViewModel : ObservableObject
     {
         _injectedPolicy = null;
         _machineExclusionsPathOverride = null;
+        _preferencesService = new UserPreferencesService();
+        _suppressLanguageSave = true;
+        SelectedLanguage = _preferencesService.LoadLanguage();
+        _suppressLanguageSave = false;
         ApplySnapshot(EnterprisePolicyService.Load(), null);
     }
 
-    internal SettingsViewModel(EnterprisePolicyModel policy, string? machineExclusionsPathOverride = null)
+    internal SettingsViewModel(EnterprisePolicyModel policy, string? machineExclusionsPathOverride = null, string? preferencesPathOverride = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         _injectedPolicy = policy;
         _machineExclusionsPathOverride = machineExclusionsPathOverride;
+        _preferencesService = new UserPreferencesService(preferencesPathOverride);
+        _suppressLanguageSave = true;
+        SelectedLanguage = _preferencesService.LoadLanguage();
+        _suppressLanguageSave = false;
         ApplySnapshot(policy, machineExclusionsPathOverride);
+    }
+
+    partial void OnSelectedLanguageChanged(string value)
+    {
+        if (_suppressLanguageSave) return;
+        string normalized = UserPreferencesService.NormalizeLanguage(value);
+        _preferencesService.SaveLanguage(normalized, out _);
+        Localization.LocalizationManager.Instance.ApplyLanguage(normalized);
     }
 
     [RelayCommand]

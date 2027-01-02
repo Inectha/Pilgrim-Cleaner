@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>false</UseWPF>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <AssemblyName>PilgrimCleaner.Core</AssemblyName>
     <RootNamespace>LuminaCleaner</RootNamespace>
     <Product>Pilgrim Cleaner Core</Product>

@@ -23,20 +23,67 @@ namespace LuminaCleaner.Services;
 
 public class HelpService : IHelpService
 {
-    private readonly List<HelpArticleModel> _articles;
+    private Func<string, string?>? _localizer;
+    private List<HelpArticleModel> _articles = [];
 
-    public HelpService()
+    public HelpService() : this(null) { }
+
+    public HelpService(Func<string, string?>? localizer)
     {
-        _articles =
+        _localizer = localizer;
+        RebuildArticles();
+    }
+
+    public void SetLocalizer(Func<string, string?>? localizer)
+    {
+        _localizer = localizer;
+        RebuildArticles();
+    }
+
+    private string Loc(string key, string fallback)
+    {
+        string? value = _localizer?.Invoke(key);
+        return string.IsNullOrWhiteSpace(value) ? fallback : value;
+    }
+
+    private string[] LocKeywords(string key, string[] fallback)
+    {
+        string? raw = _localizer?.Invoke(key);
+        if (string.IsNullOrWhiteSpace(raw)) return fallback;
+        var extra = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return fallback.Concat(extra).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private void RebuildArticles()
+    {
+        _articles = BuildDefaultArticles()
+            .Select(a => new HelpArticleModel
+            {
+                Id = a.Id,
+                Title = Loc($"Help_{a.Id}_Title", a.Title),
+                Category = Loc($"Help_Cat_{a.CategoryId}", a.Category),
+                CategoryId = a.CategoryId,
+                Summary = Loc($"Help_{a.Id}_Summary", a.Summary),
+                Content = Loc($"Help_{a.Id}_Content", a.Content),
+                IconSymbol = a.IconSymbol,
+                Keywords = LocKeywords($"Help_{a.Id}_Keywords", a.Keywords),
+                NavigationTargetView = a.NavigationTargetView,
+                IsSelected = a.IsSelected
+            })
+            .ToList();
+    }
+
+    private static List<HelpArticleModel> BuildDefaultArticles() =>
         [
             new HelpArticleModel
             {
                 Id = "getting_started",
                 Title = "1. Introduction & Quick Start Guide",
                 Category = "Getting Started",
+                CategoryId = "getting_started",
                 Summary = "An overview of Pilgrim Cleaner, the 3-phase safe maintenance workflow, and core navigation.",
                 IconSymbol = "Sparkle24",
-                Keywords = ["start", "intro", "introduction", "begin", "dashboard", "scan", "audit", "basics", "workflow"],
+                Keywords = ["start", "intro", "introduction", "begin", "dashboard", "scan", "audit", "basics", "workflow", "keyboard", "accessibility", "tab"],
                 NavigationTargetView = "Dashboard",
                 Content =
 @"WELCOME TO PILGRIM CLEANER
@@ -50,7 +97,10 @@ THE THREE-PHASE ENTERPRISE MAINTENANCE WORKFLOW:
    In the 'Storage Modules' view, you can inspect each individual cleaner category. Expandable cards show the exact file path, last modified date, and size of every candidate item. You have complete control to toggle categories or uncheck specific items.
 
 3. Safe Execution:
-   Only after your explicit review and confirmation are selected files cleaned. An animated 60 FPS donut gauge and progress bar follow the operation in real time. Once finished, the progress gauge always locks cleanly at 100%."
+   Only after your explicit review and confirmation are selected files cleaned. An animated 60 FPS donut gauge and progress bar follow the operation in real time. Once finished, the progress gauge always locks cleanly at 100%.
+
+KEYBOARD NAVIGATION & ACCESSIBILITY:
+Use Tab / Shift+Tab to move across sidebar items, cards, and action buttons with high-visibility Ice Blue focus rings. Press Enter or Space to activate buttons, and High Contrast mode automatically switches off Acrylic transparency for maximum readability."
             },
 
             new HelpArticleModel
@@ -58,6 +108,7 @@ THE THREE-PHASE ENTERPRISE MAINTENANCE WORKFLOW:
                 Id = "safety_manifesto",
                 Title = "2. The Enterprise Safety Manifesto",
                 Category = "Safety & Policies",
+                CategoryId = "safety",
                 Summary = "Why Pilgrim Cleaner never tampers with the Registry, never flushes RAM, and enforces a 24-hour age buffer.",
                 IconSymbol = "ShieldCheckmark24",
                 Keywords = ["safety", "manifesto", "registry", "ram", "buffer", "24h", "locked", "resilience", "enterprise", "policies"],
@@ -90,6 +141,7 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
                 Id = "storage_modules",
                 Title = "3. Storage Modules & Safe Cleanup Rules",
                 Category = "Storage & Cleanup",
+                CategoryId = "storage",
                 Summary = "Detailed breakdown of the 8 core cleaner modules, from System Temp and Browser Caches to Server Logs and DISM WinSxS.",
                 IconSymbol = "Storage24",
                 Keywords = ["modules", "temp", "crash", "dumps", "browser", "recycle", "delivery", "developer", "dism", "winsxs", "server", "iis", "cbs", "storage"],
@@ -127,6 +179,7 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
                 Id = "space_lens",
                 Title = "4. Space Lens: Large & Ancient Files Explorer",
                 Category = "Storage & Cleanup",
+                CategoryId = "storage",
                 Summary = "Visually discover and reclaim storage occupied by massive archives, media, and forgotten downloads.",
                 IconSymbol = "FolderZip24",
                 Keywords = ["space lens", "large", "ancient", "files", "video", "iso", "archives", "downloads", "threshold"],
@@ -147,6 +200,7 @@ FEATURES:
                 Id = "duplicate_finder",
                 Title = "5. Duplicate File Finder & SHA-256 Engine",
                 Category = "Storage & Cleanup",
+                CategoryId = "storage",
                 Summary = "Identify and remove byte-identical duplicate files with cryptographic 100% precision.",
                 IconSymbol = "DocumentCopy24",
                 Keywords = ["duplicates", "sha256", "hash", "redundant", "copies", "photos", "finder", "recycle"],
@@ -167,6 +221,7 @@ HOW IT WORKS (2-TIER PRECISION):
                 Id = "app_manager",
                 Title = "6. App Manager & Leftover Residue Hunter",
                 Category = "System Management",
+                CategoryId = "system",
                 Summary = "Inspect installed Win32 software and Windows Apps, execute quiet uninstalls, and purge leftover folders.",
                 IconSymbol = "Apps24",
                 Keywords = ["apps", "uninstaller", "applications", "win32", "appx", "leftovers", "residue", "purge"],
@@ -193,6 +248,7 @@ CAPABILITIES:
                 Id = "driver_health",
                 Title = "7. Driver Health & Certified WHQL Updates",
                 Category = "System Management",
+                CategoryId = "system",
                 Summary = "Inventory installed hardware drivers and audit official Microsoft WHQL updates directly via Windows Update.",
                 IconSymbol = "DeveloperBoard24",
                 Keywords = ["drivers", "whql", "hardware", "windows update", "certified", "graphics", "network", "audio"],
@@ -218,6 +274,7 @@ Direct Installation: Pending WHQL certified drivers can be installed directly th
                 Id = "startup_accelerator",
                 Title = "8. Startup Boot Accelerator",
                 Category = "System Management",
+                CategoryId = "system",
                 Summary = "Accelerate Windows boot times using native StartupApproved bitmasks without deleting registry keys.",
                 IconSymbol = "Flash24",
                 Keywords = ["startup", "boot", "accelerator", "run", "startupapproved", "toggle", "impact"],
@@ -244,6 +301,7 @@ Use the toggle switch on any item to instantly enable or disable it for Windows 
                 Id = "system_vitals",
                 Title = "9. System Vitals & Hardware Integrity",
                 Category = "Vitals & Privacy",
+                CategoryId = "vitals",
                 Summary = "Real-time CPU telemetry, RAM allocation breakdown, storage volume partitions, and battery wear health.",
                 IconSymbol = "Heart24",
                 Keywords = ["vitals", "cpu", "ram", "memory", "battery", "drives", "storage", "gpu", "uptime", "hardware"],
@@ -273,6 +331,7 @@ DEEP HARDWARE INTROSPECTION:
                 Id = "privacy_shield",
                 Title = "10. Privacy & Footprint Shield",
                 Category = "Vitals & Privacy",
+                CategoryId = "vitals",
                 Summary = "Inspect and eradicate Windows Recent Documents, Taskbar Jump Lists, Explorer MRU, and Clipboard traces.",
                 IconSymbol = "Shield24",
                 Keywords = ["privacy", "shield", "recent", "jump lists", "mru", "clipboard", "traces", "inspect"],
@@ -302,6 +361,7 @@ SUPPORTED TARGETS:
                 Id = "automation_scheduler",
                 Title = "11. Background Automation & Windows 11 Alerts",
                 Category = "System Management",
+                CategoryId = "system",
                 Summary = "Configure scheduled daily or weekly maintenance in Windows Task Scheduler and native toast notifications.",
                 IconSymbol = "Timer24",
                 Keywords = ["automation", "scheduler", "daily", "weekly", "toast", "notifications", "silent", "schtasks"],
@@ -324,6 +384,7 @@ HOW IT OPERATES:
                 Id = "terminal_and_license",
                 Title = "12. Action Terminal, Logs & Open Source License",
                 Category = "Safety & Policies",
+                CategoryId = "safety",
                 Summary = "Live operational terminal stream, forensic action logs, and the GNU General Public License v3.",
                 IconSymbol = "DocumentBulletListClock24",
                 Keywords = ["terminal", "logs", "license", "gnu", "gpl", "open source", "pilgrim", "audit"],
@@ -349,6 +410,7 @@ Copyright (C) 2026 Pilgrim Software. All rights reserved."
                 Id = "sysadmin_cli_guide",
                 Title = "13. Sysadmin CLI (pilgrim.exe) & Windows Server Guide",
                 Category = "System Management",
+                CategoryId = "system",
                 Summary = "Headless CLI tool, Windows Server & RDS profiles, JSON telemetry pipelines, Event Log integration, and EDR/AppLocker safety.",
                 IconSymbol = "WindowConsole20",
                 Keywords = ["cli", "sysadmin", "server", "rds", "json", "powershell", "intune", "rmm", "winget", "applocker", "manual"],
@@ -383,9 +445,34 @@ Pilgrim Cleaner includes a native console companion binary ('pilgrim.exe') desig
 
 4. IN-TERMINAL MANUAL:
 Open PowerShell or Command Prompt and run 'pilgrim man' (or 'pilgrim man security', 'pilgrim man automation', 'pilgrim man exitcodes') for complete offline sysadmin documentation."
+            },
+
+            new HelpArticleModel
+            {
+                Id = "settings_policy",
+                Title = "14. Settings, Enterprise Policy & Exclusions",
+                Category = "Safety & Policies",
+                CategoryId = "safety",
+                Summary = "Inspect HKLM Group Policy/MDM guardrails, trusted machine exclusions, interface language, and update verification status.",
+                IconSymbol = "Settings24",
+                Keywords = ["settings", "policy", "hklm", "gpo", "mdm", "exclusions", "language", "nederlands", "english", "authenticode", "updates"],
+                NavigationTargetView = "Settings",
+                Content =
+@"SETTINGS, ENTERPRISE POLICY & EXCLUSIONS:
+
+1. Organization Policy (HKLM Only):
+   Displays whether Pilgrim Cleaner is managed via HKLM\SOFTWARE\Policies\PilgrimSoftware\PilgrimCleaner. Policies enforced by IT administrators (profile locks, disabled modules, minimum age floor, update suppression) can never be bypassed by HKCU or standard-user settings.
+
+2. Machine-Wide Exclusions Viewer:
+   Shows active rules from %ProgramData%\PilgrimCleaner\exclusions.txt only when both the folder and file are owned by SYSTEM, Administrators, or TrustedInstaller and are not NTFS junctions or symbolic links.
+
+3. Interface Language (EN / NL):
+   Choose Auto (System), English, or Nederlands for the GUI and User Manual. The Sysadmin CLI (pilgrim.exe), JSON output, Event Log entries, README, and online docs remain English-only with InvariantCulture formatting.
+
+4. Update Verification Chain:
+   In-app updates validate HTTPS repo-pinned URLs, SHA-256 digests cross-checked against SHA256SUMS.txt, and handle-based WinVerifyTrust Authenticode checks (automatically enforced on signed builds)."
             }
         ];
-    }
 
     public IReadOnlyList<HelpArticleModel> GetAllArticles() => _articles;
 
@@ -397,34 +484,47 @@ Open PowerShell or Command Prompt and run 'pilgrim man' (or 'pilgrim man securit
         {
             string cat = categoryFilter.Trim();
 
-            // Map English and legacy Dutch aliases
             if (cat.Equals("All", StringComparison.OrdinalIgnoreCase) || cat.Equals("Alles", StringComparison.OrdinalIgnoreCase))
             {
                 // Match all
             }
-            else if (cat.Equals("Storage & Cleanup", StringComparison.OrdinalIgnoreCase) || cat.Equals("Opslag & Schoonmaken", StringComparison.OrdinalIgnoreCase))
+            else if (cat.Equals("storage", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Storage & Cleanup", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Opslag & Schoonmaken", StringComparison.OrdinalIgnoreCase))
             {
-                result = result.Where(a => a.Category == "Storage & Cleanup");
+                result = result.Where(a => a.CategoryId == "storage");
             }
-            else if (cat.Equals("System Management", StringComparison.OrdinalIgnoreCase) || cat.Equals("Systeembeheer", StringComparison.OrdinalIgnoreCase))
+            else if (cat.Equals("system", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("System Management", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Systeembeheer", StringComparison.OrdinalIgnoreCase))
             {
-                result = result.Where(a => a.Category == "System Management");
+                result = result.Where(a => a.CategoryId == "system");
             }
-            else if (cat.Equals("Vitals & Privacy", StringComparison.OrdinalIgnoreCase))
+            else if (cat.Equals("vitals", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Vitals & Privacy", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Status & Privacy", StringComparison.OrdinalIgnoreCase))
             {
-                result = result.Where(a => a.Category == "Vitals & Privacy");
+                result = result.Where(a => a.CategoryId == "vitals");
             }
-            else if (cat.Equals("Safety & Policies", StringComparison.OrdinalIgnoreCase) || cat.Equals("Veiligheid", StringComparison.OrdinalIgnoreCase) || cat.Equals("Veiligheid & Policies", StringComparison.OrdinalIgnoreCase))
+            else if (cat.Equals("safety", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Safety & Policies", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Veiligheid", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Veiligheid & Policies", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Veiligheid & Beleid", StringComparison.OrdinalIgnoreCase))
             {
-                result = result.Where(a => a.Category == "Safety & Policies");
+                result = result.Where(a => a.CategoryId == "safety");
             }
-            else if (cat.Equals("Getting Started", StringComparison.OrdinalIgnoreCase) || cat.Equals("Aan de slag", StringComparison.OrdinalIgnoreCase))
+            else if (cat.Equals("getting_started", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Getting Started", StringComparison.OrdinalIgnoreCase) ||
+                     cat.Equals("Aan de slag", StringComparison.OrdinalIgnoreCase))
             {
-                result = result.Where(a => a.Category == "Getting Started");
+                result = result.Where(a => a.CategoryId == "getting_started");
             }
             else
             {
-                result = result.Where(a => a.Category.Equals(cat, StringComparison.OrdinalIgnoreCase));
+                result = result.Where(a =>
+                    a.Category.Equals(cat, StringComparison.OrdinalIgnoreCase) ||
+                    a.CategoryId.Equals(cat, StringComparison.OrdinalIgnoreCase));
             }
         }
 

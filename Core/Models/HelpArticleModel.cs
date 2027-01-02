@@ -24,6 +24,7 @@ public partial class HelpArticleModel : ObservableObject
     public required string Id { get; init; }
     public required string Title { get; init; }
     public required string Category { get; init; }
+    public string CategoryId { get; init; } = string.Empty;
     public required string Summary { get; init; }
     public required string Content { get; init; }
     public required string IconSymbol { get; init; }
