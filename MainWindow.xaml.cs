@@ -14,8 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using LuminaCleaner.ViewModels;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -31,6 +33,9 @@ public partial class MainWindow : FluentWindow
     {
         InitializeComponent();
         Title = $"Pilgrim Cleaner {AppInfo.ShortVersion}";
+        ApplyHighContrastBackdrop();
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
+        Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         SystemThemeWatcher.Watch(this);
         var vm = new MainViewModel();
         DataContext = vm;
@@ -72,6 +77,28 @@ public partial class MainWindow : FluentWindow
             {
                 // Ignore if mouse was released before DragMove started
             }
+        }
+    }
+
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SystemParameters.HighContrast))
+        {
+            ApplyHighContrastBackdrop();
+        }
+    }
+
+    private void ApplyHighContrastBackdrop()
+    {
+        if (SystemParameters.HighContrast)
+        {
+            WindowBackdropType = WindowBackdropType.None;
+            Background = SystemColors.WindowBrush;
+        }
+        else
+        {
+            WindowBackdropType = WindowBackdropType.Acrylic;
+            Background = Brushes.Transparent;
         }
     }
 }

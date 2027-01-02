@@ -47,7 +47,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <ui:SymbolIcon Symbol="Apps24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="16" Margin="0,0,6,0" />
-                            <TextBlock Text="TOTAL INSTALLED" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="TOTAL INSTALLED" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         </StackPanel>
                         <TextBlock Text="{Binding AppManager.TotalAppsCount, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" />
                         <TextBlock Text="Programs Cataloged" FontSize="12.5" Foreground="#94A3B8" Margin="0,2,0,0" />
@@ -59,7 +59,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <ui:SymbolIcon Symbol="HardDrive24" Foreground="{StaticResource BrushPilgrimTeal}" FontSize="16" Margin="0,0,6,0" />
-                            <TextBlock Text="STORAGE FOOTPRINT" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="STORAGE FOOTPRINT" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         </StackPanel>
                         <TextBlock Text="{Binding AppManager.TotalSizeText, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" />
                         <TextBlock Text="Installed App Volume" FontSize="12.5" Foreground="#94A3B8" Margin="0,2,0,0" />
@@ -71,7 +71,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <ui:SymbolIcon Symbol="StoreMicrosoft24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="16" Margin="0,0,6,0" />
-                            <TextBlock Text="STORE PACKAGES" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="STORE PACKAGES" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         </StackPanel>
                         <TextBlock Text="{Binding AppManager.PackagedAppsCount, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" />
                         <TextBlock Text="Modern Windows Apps" FontSize="12.5" Foreground="#94A3B8" Margin="0,2,0,0" />
@@ -83,7 +83,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <ui:SymbolIcon Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="16" Margin="0,0,6,0" />
-                            <TextBlock Text="RESIDUE SHIELD" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="RESIDUE SHIELD" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         </StackPanel>
                         <TextBlock Text="Active Guard" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimEmerald}" />
                         <TextBlock Text="Deep AppData Cleaner" FontSize="12.5" Foreground="#94A3B8" Margin="0,2,0,0" />
@@ -108,7 +108,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="#64748B" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,8,0" VerticalAlignment="Center" />
                         <TextBox Grid.Column="1"
                                  Background="Transparent"
                                  BorderThickness="0"
@@ -143,7 +143,7 @@
 
                 <!-- Sort Options -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Sort by:" FontSize="13" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Sort by:" FontSize="13" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <RadioButton Content="Name"
                                  Style="{StaticResource PilgrimNavButtonStyle}"
                                  IsChecked="{Binding AppManager.SelectedSortOption, Converter={StaticResource StringToBool}, ConverterParameter=Name}"
@@ -218,9 +218,9 @@
                                             </Border>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                            <TextBlock Text="{Binding Publisher, Mode=OneWay}" FontSize="13" Foreground="#64748B" TextTrimming="CharacterEllipsis" MaxWidth="280" />
+                                            <TextBlock Text="{Binding Publisher, Mode=OneWay}" FontSize="13" Foreground="{StaticResource BrushTextMuted}" TextTrimming="CharacterEllipsis" MaxWidth="280" />
                                             <TextBlock Text=" • " FontSize="13" Foreground="#334155" Margin="4,0" />
-                                            <TextBlock Text="Installed: " FontSize="12.5" Foreground="#475569" />
+                                            <TextBlock Text="Installed: " FontSize="12.5" Foreground="{StaticResource BrushTextMuted}" />
                                             <TextBlock Text="{Binding InstallDate, Mode=OneWay}" FontSize="12.5" Foreground="#94A3B8" />
                                         </StackPanel>
                                     </StackPanel>
@@ -233,7 +233,7 @@
                                     <!-- Size Badge -->
                                     <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,16,0">
                                         <TextBlock Text="{Binding FormattedSize, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="Footprint" FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Right" />
+                                        <TextBlock Text="Footprint" FontSize="11.5" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Right" />
                                     </StackPanel>
 
                                     <!-- Action Buttons -->
@@ -313,11 +313,11 @@
                                     <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,10,0" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding FolderPath, Mode=OneWay}" FontSize="13" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding TargetCategory, Mode=OneWay}" FontSize="11.5" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding TargetCategory, Mode=OneWay}" FontSize="11.5" Foreground="{StaticResource BrushTextMuted}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
                                         <TextBlock Text="{Binding FormattedSize, Mode=OneWay}" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding FileCount, Mode=OneWay, StringFormat='{}{0} files'}" FontSize="11" Foreground="#64748B" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding FileCount, Mode=OneWay, StringFormat='{}{0} files'}" FontSize="11" Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Right" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -418,7 +418,7 @@
                 <!-- Action Buttons -->
                 <Grid Grid.Row="2">
                     <TextBlock Text="Open Windows Installed Apps to allow Windows to remove the broken entry safely."
-                               FontSize="12" Foreground="#64748B" VerticalAlignment="Center" />
+                               FontSize="12" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Dismiss"
                                 Style="{StaticResource PilgrimSecondaryButtonStyle}"

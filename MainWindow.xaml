@@ -116,7 +116,7 @@
                     <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Vertical">
                         <!-- SECTION 1: STORAGE & CLEANUP -->
-                        <TextBlock Text="STORAGE &amp; CLEANUP" FontSize="11.5" FontWeight="Bold" Foreground="#475569" Margin="12,0,0,6" />
+                        <TextBlock Text="STORAGE &amp; CLEANUP" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,0,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Dashboard, Mode=OneWay}"
@@ -173,7 +173,7 @@
                         </RadioButton>
 
                         <!-- SECTION 2: SYSTEM MANAGEMENT -->
-                        <TextBlock Text="SYSTEM MANAGEMENT" FontSize="11.5" FontWeight="Bold" Foreground="#475569" Margin="12,14,0,6" />
+                        <TextBlock Text="SYSTEM MANAGEMENT" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Applications, Mode=OneWay}"
@@ -235,7 +235,7 @@
                         </RadioButton>
 
                         <!-- SECTION 3: VITALS & PRIVACY -->
-                        <TextBlock Text="VITALS &amp; PRIVACY" FontSize="11.5" FontWeight="Bold" Foreground="#475569" Margin="12,14,0,6" />
+                        <TextBlock Text="VITALS &amp; PRIVACY" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Telemetry, Mode=OneWay}"
@@ -258,7 +258,7 @@
                         </RadioButton>
 
                         <!-- SECTION 4: DIAGNOSTICS & SETTINGS -->
-                        <TextBlock Text="DIAGNOSTICS &amp; SETTINGS" FontSize="11.5" FontWeight="Bold" Foreground="#475569" Margin="12,14,0,6" />
+                        <TextBlock Text="DIAGNOSTICS &amp; SETTINGS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="12,14,0,6" />
 
                         <RadioButton Style="{StaticResource PilgrimNavButtonStyle}"
                                      IsChecked="{Binding CurrentView, Converter={StaticResource StringToBool}, ConverterParameter=Terminal, Mode=OneWay}"
@@ -399,7 +399,7 @@
                         <Grid Grid.Row="0" Height="36" Margin="16,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <ui:SymbolIcon Symbol="WindowConsole20" FontSize="15" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,0,8,0" />
-                                <TextBlock Text="LIVE CONSOLE STATUS:" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                                <TextBlock Text="LIVE CONSOLE STATUS:" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                                 <TextBlock Text="{Binding CurrentStatusText}" FontSize="12.5" Foreground="#A8C7FA" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="500" />
                             </StackPanel>
 
@@ -408,6 +408,9 @@
                                     BorderThickness="0"
                                     Foreground="#94A3B8"
                                     Command="{Binding ToggleLogDrawerCommand}"
+                                    FocusVisualStyle="{StaticResource PilgrimFocusVisualStyle}"
+                                    AutomationProperties.Name="Toggle Action Log Drawer"
+                                    ToolTip="Toggle Action Log Drawer"
                                     Cursor="Hand"
                                     Padding="8,4">
                                 <StackPanel Orientation="Horizontal">
@@ -430,7 +433,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock FontFamily="Consolas, monospace" FontSize="12.5" Margin="0,1.5">
-                                                <Run Text="[" Foreground="#475569" /><Run Text="{Binding FormattedTimestamp, Mode=OneWay}" Foreground="#64748B" /><Run Text="]" Foreground="#475569" />
+                                                <Run Text="[" Foreground="{StaticResource BrushTextMuted}" /><Run Text="{Binding FormattedTimestamp, Mode=OneWay}" Foreground="{StaticResource BrushTextMuted}" /><Run Text="]" Foreground="{StaticResource BrushTextMuted}" />
                                                 <Run Text=" " />
                                                 <Run Text="{Binding Tag, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding AccentColor, Mode=OneWay}" />
                                                 <Run Text=" " />

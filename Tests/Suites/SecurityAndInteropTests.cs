@@ -701,5 +701,137 @@ internal static class SecurityAndInteropTests
         return Task.CompletedTask;
     }
 
+    internal static Task TestAuthenticodeVerifierContracts()
+    {
+        // 1. x64/x86 Marshal.SizeOf sanity + online/offline revocation flag split
+        Assert(Win32AuthenticodeVerifier.GetWinTrustDataStructSize() > 0, "WINTRUST_DATA struct size must be > 0.");
+        Assert(Win32AuthenticodeVerifier.GetWinTrustFileInfoStructSize() > 0, "WINTRUST_FILE_INFO struct size must be > 0.");
+        uint offlineFlags = Win32AuthenticodeVerifier.BuildProviderFlags(allowOnlineRevocation: false);
+        uint onlineFlags = Win32AuthenticodeVerifier.BuildProviderFlags(allowOnlineRevocation: true);
+        Assert((offlineFlags & Win32AuthenticodeVerifier.WTD_CACHE_ONLY_URL_RETRIEVAL) != 0,
+            "Offline self-check must set WTD_CACHE_ONLY_URL_RETRIEVAL.");
+        Assert((onlineFlags & Win32AuthenticodeVerifier.WTD_CACHE_ONLY_URL_RETRIEVAL) == 0 &&
+               (onlineFlags & Win32AuthenticodeVerifier.WTD_REVOCATION_CHECK_CHAIN) != 0 &&
+               (onlineFlags & Win32AuthenticodeVerifier.WTD_LIFETIME_SIGNING_FLAG) != 0,
+            "Online update verification must check revocation chain and lifetime signing without cache-only lock.");
 
+        // 2. Exact X.509 RDN CN/O publisher matching (rejects substring spoofs, OU spoofs, and empty allowlists)
+        Assert(Win32AuthenticodeVerifier.MatchesAllowedPublisher("CN=SignPath Foundation, O=SignPath Foundation, C=AT", UpdateService.ExpectedPublisherSubjects),
+            "Exact CN/O SignPath DN must match.");
+        Assert(Win32AuthenticodeVerifier.MatchesAllowedPublisher("CN=Pilgrim Cleaner, O=Pilgrim Software, C=NL", UpdateService.ExpectedPublisherSubjects),
+            "Exact O=Pilgrim Software DN must match.");
+        Assert(!Win32AuthenticodeVerifier.MatchesAllowedPublisher("CN=Evil SignPath Foundation LLC, O=Other, C=US", UpdateService.ExpectedPublisherSubjects),
+            "Substring spoof in CN must NOT match publisher pin.");
+        Assert(!Win32AuthenticodeVerifier.MatchesAllowedPublisher("CN=Attacker, OU=Pilgrim Software, C=US", UpdateService.ExpectedPublisherSubjects),
+            "OU spoof must NOT match publisher pin.");
+        Assert(!Win32AuthenticodeVerifier.MatchesAllowedPublisher("CN=SignPath Foundation, O=SignPath Foundation, C=AT", []),
+            "Empty publisher allowlist must fail closed.");
+
+        var verifier = new Win32AuthenticodeVerifier();
+
+        // 3. Real Win32 check on unsigned temp file must fail closed + useAsync:true must be explicitly rejected
+        string tempFile = Path.Combine(Path.GetTempPath(), "PilgrimTest_Unsigned_" + Guid.NewGuid().ToString("N") + ".exe");
+        try
+        {
+            File.WriteAllBytes(tempFile, [0x4D, 0x5A, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]);
+            using (var asyncStream = new FileStream(tempFile, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true))
+            {
+                var asyncRes = verifier.VerifyFileStream(asyncStream, tempFile, UpdateService.ExpectedPublisherSubjects);
+                Assert(!asyncRes.IsFullyVerified && asyncRes.FailureReason.Contains("synchronous", StringComparison.OrdinalIgnoreCase),
+                    $"useAsync:true handle must be rejected cleanly with synchronous reason (got '{asyncRes.FailureReason}').");
+            }
+
+            using var unsignedStream = new FileStream(tempFile, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: false);
+            var unsignedRes = verifier.VerifyFileStream(unsignedStream, tempFile, UpdateService.ExpectedPublisherSubjects);
+            Assert(!unsignedRes.IsTrustedSignature, "Unsigned file must NOT be treated as trusted.");
+            Assert(!unsignedRes.IsFullyVerified, "Unsigned file must NOT be fully verified.");
+
+            var enforcedUpdater = new UpdateService(verifier, requireAuthenticodeOverride: true);
+            Assert(!enforcedUpdater.VerifyStreamForTest(unsignedStream, tempFile, out string? unsignedErr) && !string.IsNullOrWhiteSpace(unsignedErr),
+                "Enforced UpdateService must reject unsigned installer stream.");
+        }
+        finally
+        {
+            try { File.Delete(tempFile); } catch { }
+        }
+
+        // 4. Real Win32 check on genuinely embedded Authenticode-signed binary (dotnet.exe):
+        //    - Works after SHA-256 read to EOF on a synchronous ReadWrite/Share.Read stream (mirrors DownloadAndVerifyInstallerAsync)
+        //    - MUST fail SignPath/Pilgrim publisher pin (proves no "any-signed" bypass)
+        //    - IsBinarySignedByExpectedPublisher MUST return false (prevents dotnet.exe host false self-enforcement)
+        string msSignedBinary = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe");
+        if (!File.Exists(msSignedBinary))
+        {
+            string? runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location);
+            if (!string.IsNullOrEmpty(runtimeDir))
+            {
+                string candidate = Path.GetFullPath(Path.Combine(runtimeDir, "..", "..", "..", "dotnet.exe"));
+                if (File.Exists(candidate)) msSignedBinary = candidate;
+            }
+        }
+        Assert(File.Exists(msSignedBinary), $"Expected embedded Authenticode-signed dotnet.exe at '{msSignedBinary}'.");
+        using (var msStream = new FileStream(msSignedBinary, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: false))
+        {
+            // Simulate reading stream to EOF via SHA-256 before WinVerifyTrust
+            _ = System.Security.Cryptography.SHA256.HashData(msStream);
+            var msRes = verifier.VerifyFileStream(msStream, msSignedBinary, UpdateService.ExpectedPublisherSubjects);
+            Assert(msRes.IsTrustedSignature, $"Expected binary '{msSignedBinary}' to carry a valid embedded Authenticode signature (got 0x{msRes.WinTrustStatus:X8}: {msRes.FailureReason}).");
+            Assert(!msRes.MatchesPublisherPin, $"Microsoft binary '{msRes.SignerSubject}' must NOT match Pilgrim/SignPath publisher pin!");
+            Assert(!msRes.IsFullyVerified, "Wrong-publisher signed binary must NOT pass IsFullyVerified.");
+
+            var enforcedUpdater = new UpdateService(verifier, requireAuthenticodeOverride: true);
+            Assert(!enforcedUpdater.VerifyStreamForTest(msStream, msSignedBinary, out string? pinErr) &&
+                   pinErr != null && pinErr.Contains("publisher", StringComparison.OrdinalIgnoreCase),
+                $"Enforced UpdateService must reject wrong publisher (got '{pinErr}').");
+        }
+        Assert(!verifier.IsBinarySignedByExpectedPublisher(msSignedBinary, UpdateService.ExpectedPublisherSubjects, out _),
+            "Microsoft-signed dotnet.exe must NOT trigger self-signature enforcement.");
+
+        // 5. Verify build-release.ps1 checks all managed 1st-party DLLs + timestamp + publisher when -RequireSigned
+        string buildScript = File.ReadAllText(Path.Combine(FindRepoRoot(), "build-release.ps1"));
+        foreach (string required in new[] { "PilgrimCleaner.dll", "pilgrim.dll", "PilgrimCleaner.Core.dll", "TimeStamperCertificate", "VerifyInstaller" })
+        {
+            Assert(buildScript.Contains(required, StringComparison.Ordinal),
+                $"build-release.ps1 is missing required signature-gate entry '{required}'.");
+        }
+
+        // 6. Verify a synchronous ReadWrite/FileShare.Read stream (matching DownloadAndVerifyInstallerAsync) succeeds on a real signed copy
+        string tempSignedCopy = Path.Combine(Path.GetTempPath(), "PilgrimTest_SignedCopy_" + Guid.NewGuid().ToString("N") + ".exe");
+        try
+        {
+            File.Copy(msSignedBinary, tempSignedCopy, overwrite: true);
+            using var rwStream = new FileStream(tempSignedCopy, FileMode.Open, FileAccess.ReadWrite, FileShare.Read, 81920, useAsync: false);
+            _ = System.Security.Cryptography.SHA256.HashData(rwStream);
+            var rwRes = verifier.VerifyFileStream(rwStream, tempSignedCopy, ["Microsoft Corporation"]);
+            Assert(rwRes.IsTrustedSignature && rwRes.MatchesPublisherPin && rwRes.HasCodeSigningEku,
+                $"Synchronous ReadWrite stream failed WinVerifyTrust: 0x{rwRes.WinTrustStatus:X8} {rwRes.FailureReason}");
+        }
+        finally
+        {
+            try { File.Delete(tempSignedCopy); } catch { }
+        }
+
+        // 7. Self-signature anti-downgrade: a signed running executable automatically enforces Authenticode without any flag
+        var fakeSignedProcessVerifier = new FakeSignedProcessVerifier();
+        var autoEnforcedUpdater = new UpdateService(fakeSignedProcessVerifier, requireAuthenticodeOverride: null);
+        Assert(autoEnforcedUpdater.IsAuthenticodeEnforced(), "Signed process must automatically enforce Authenticode (anti-downgrade).");
+
+        return Task.CompletedTask;
+    }
+
+    private sealed class FakeSignedProcessVerifier : IAuthenticodeVerifier
+    {
+        public AuthenticodeVerificationResult VerifyFileStream(
+            FileStream openReadStream,
+            string displayPath,
+            IReadOnlyList<string> allowedPublishers,
+            bool allowOnlineRevocation = false) =>
+            new(false, false, false, false, 0x800B0100, "", "", "Unsigned mock");
+
+        public bool IsCurrentProcessAuthenticodeSigned(IReadOnlyList<string> allowedPublishers, out string? signerSubject)
+        {
+            signerSubject = "CN=SignPath Foundation";
+            return true;
+        }
+    }
 }

@@ -41,7 +41,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,6,0" VerticalAlignment="Center" />
                         <TextBox Grid.Column="1" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="13.5" CaretBrush="#A8C7FA"
                                  Text="{Binding Help.SearchQuery, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" />
                     </Grid>

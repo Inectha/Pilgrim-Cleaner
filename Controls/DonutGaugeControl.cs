@@ -16,6 +16,7 @@
 
 using System;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 
 namespace LuminaCleaner.Controls;
@@ -265,5 +266,23 @@ public class DonutGaugeControl : FrameworkElement
         }
         geom.Freeze();
         return geom;
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new DonutGaugeAutomationPeer(this);
+}
+
+public sealed class DonutGaugeAutomationPeer : FrameworkElementAutomationPeer
+{
+    public DonutGaugeAutomationPeer(DonutGaugeControl owner) : base(owner) { }
+
+    protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ProgressBar;
+
+    protected override string GetClassNameCore() => nameof(DonutGaugeControl);
+
+    protected override string GetNameCore()
+    {
+        var gauge = (DonutGaugeControl)Owner;
+        double pct = Math.Round(Math.Clamp(gauge.Value, 0.0, 1.0) * 100.0);
+        return $"{gauge.SecondaryText}: {gauge.PrimaryText} ({gauge.StatusBadgeText}, {pct:0}%)";
     }
 }

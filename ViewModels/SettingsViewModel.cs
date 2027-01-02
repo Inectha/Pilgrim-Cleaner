@@ -67,6 +67,9 @@ public partial class SettingsViewModel : ObservableObject
 
     public ObservableCollection<string> ActiveExclusions { get; } = [];
 
+    [ObservableProperty]
+    private string _updateVerificationChainDisplay = "HTTPS + SHA-256";
+
     public string PolicyRegistryKeyPath => $@"HKLM\{EnterprisePolicyService.PolicyRegistryPath}";
     public string AppVersion => AppInfo.Version;
     public string RuntimeDescription => $".NET {Environment.Version} ({RuntimeInformation.OSDescription})";
@@ -97,6 +100,9 @@ public partial class SettingsViewModel : ObservableObject
 
     private void ApplySnapshot(EnterprisePolicyModel policy, string? exclusionsOverride)
     {
+        UpdateVerificationChainDisplay = new UpdateService().IsAuthenticodeEnforced()
+            ? "HTTPS + SHA-256 + Authenticode (Enforced)"
+            : "HTTPS + SHA-256 (Authenticode verifier ready; enforces automatically on signed builds)";
         IsPolicyManaged = policy.PolicyEnforced;
         PolicyBadgeText = policy.PolicyEnforced
             ? "Managed by Organization Policy"

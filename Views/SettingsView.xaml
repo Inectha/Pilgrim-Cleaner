@@ -51,7 +51,7 @@
                                 <ui:SymbolIcon Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock Text="Organization Policy (HKLM Only)" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="{Binding Settings.PolicyRegistryKeyPath}" FontSize="12.5" FontFamily="Consolas, monospace" Foreground="#64748B" Margin="26,2,0,0" />
+                            <TextBlock Text="{Binding Settings.PolicyRegistryKeyPath}" FontSize="12.5" FontFamily="Consolas, monospace" Foreground="{StaticResource BrushTextMuted}" Margin="26,2,0,0" />
                         </StackPanel>
                         <Border Grid.Column="1" CornerRadius="8" Padding="10,4" VerticalAlignment="Center" BorderThickness="1">
                             <Border.Style>
@@ -115,7 +115,7 @@
                         <ui:SymbolIcon Symbol="DocumentLock24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center" />
                         <TextBlock Text="Machine Exclusions (Read-Only Viewer)" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Settings.MachineExclusionsPath}" FontSize="12.5" FontFamily="Consolas, monospace" Foreground="#64748B" Margin="26,0,0,6" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Settings.MachineExclusionsPath}" FontSize="12.5" FontFamily="Consolas, monospace" Foreground="{StaticResource BrushTextMuted}" Margin="26,0,0,6" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Settings.MachineExclusionsStatusText}" FontSize="13" FontWeight="SemiBold" Margin="26,0,0,12">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -141,7 +141,7 @@
                     </Border>
 
                     <TextBlock Text="For security, HKCU and AppData exclusion lists are never read. Edit the machine-wide file from an elevated Administrator shell."
-                               FontSize="12.5" Foreground="#64748B" Margin="0,10,0,0" TextWrapping="Wrap" />
+                               FontSize="12.5" Foreground="{StaticResource BrushTextMuted}" Margin="0,10,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
@@ -166,7 +166,8 @@
                             <Run Text="Context: " Foreground="#94A3B8" />
                             <Run Text="{Binding Settings.ElevationDisplay, Mode=OneWay}" FontWeight="SemiBold" />
                         </TextBlock>
-                        <TextBlock Text="{Binding Settings.RuntimeDescription}" FontSize="12.5" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <TextBlock Text="{Binding Settings.RuntimeDescription}" FontSize="12.5" Foreground="{StaticResource BrushTextMuted}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                        <TextBlock Text="{Binding Settings.UpdateVerificationChainDisplay}" FontSize="12.5" Foreground="{StaticResource BrushPilgrimEmerald}" TextWrapping="Wrap" Margin="0,0,0,10" />
                         <TextBlock Text="{Binding UpdateStatusText}" FontSize="12.5" Foreground="#A8C7FA" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                         <StackPanel Orientation="Horizontal">

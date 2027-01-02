@@ -121,12 +121,12 @@
                                 <!-- Expanded Content: Virtualized File List with explicit skip reasons -->
                                 <Border Background="#09101A" BorderBrush="#16273A" BorderThickness="1" CornerRadius="8" Margin="0,12,0,0" Padding="10">
                                     <StackPanel Orientation="Vertical">
-                                        <TextBlock Text="DISCOVERED CANDIDATES &amp; PROTECTED FILES (DRY-RUN AUDIT TREE)" FontSize="12" FontWeight="Bold" Foreground="#64748B" Margin="4,0,0,8" />
+                                        <TextBlock Text="DISCOVERED CANDIDATES &amp; PROTECTED FILES (DRY-RUN AUDIT TREE)" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="4,0,0,8" />
 
                                         <!-- Empty state indicator -->
                                         <TextBlock Text="No files found or target directory is completely clean."
                                                    FontSize="13.5"
-                                                   Foreground="#64748B"
+                                                   Foreground="{StaticResource BrushTextMuted}"
                                                    Margin="10,14"
                                                    HorizontalAlignment="Center"
                                                    Visibility="{Binding DiscoveredItems.Count, Converter={StaticResource StringToVis}, ConverterParameter=0}" />
@@ -169,7 +169,7 @@
 
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="14.5" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Text="{Binding FullPath}" FontSize="13" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding FullPath}" FontSize="13" Foreground="{StaticResource BrushTextMuted}" TextTrimming="CharacterEllipsis" />
                                                                 <!-- Reason why file was skipped / protected -->
                                                                 <TextBlock Text="{Binding SkipReason, StringFormat='{}Reason: {0}'}"
                                                                            FontSize="13"
