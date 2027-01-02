@@ -19,4 +19,8 @@
     <ProjectReference Include="..\PilgrimCleaner.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PilgrimCleaner.Tests" />
+  </ItemGroup>
+
 </Project>
