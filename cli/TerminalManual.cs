@@ -97,14 +97,14 @@ public static class TerminalManual
 
         WriteSection("SYNOPSIS", useColor);
         Console.WriteLine("    pilgrim audit      [--profile <name>] [--modules <list>] [--all-profiles] [--json]");
-        Console.WriteLine("    pilgrim clean      [--profile <name>] [--dry-run] [--force] [--all-profiles] [--json]");
+        Console.WriteLine("    pilgrim clean      [--profile <name>] [--dry-run] [--force] [--detailed-exit-code] [--json]");
         Console.WriteLine("    pilgrim status     [--json]");
         Console.WriteLine("    pilgrim modules    [--json]");
-        Console.WriteLine("    pilgrim duplicates [<path>] [--keep oldest|newest] [--recycle] [--force] [--json]");
-        Console.WriteLine("    pilgrim spacelens  [<path>] [--min-size-mb <N>] [--json]");
+        Console.WriteLine("    pilgrim duplicates [<path>] [--path <dir>] [--keep oldest|newest] [--recycle] [--dry-run] [--force] [--json]");
+        Console.WriteLine("    pilgrim spacelens  [<path>] [--path <dir>] [--min-size-mb <N>] [--json]");
         Console.WriteLine("    pilgrim startup    [--json]");
         Console.WriteLine("    pilgrim drivers    [--check-whql] [--json]");
-        Console.WriteLine("    pilgrim man        [overview | profiles | security | automation | exitcodes]");
+        Console.WriteLine("    pilgrim man        [overview | profiles | duplicates | spacelens | tools | security | automation | exitcodes]");
         Console.WriteLine();
 
         WriteSection("DESCRIPTION", useColor);
@@ -134,6 +134,10 @@ public static class TerminalManual
         Console.WriteLine("    --include-dism           Include WinSxS DISM /StartComponentCleanup (Admin)");
         Console.WriteLine("    --dry-run, --what-if     Simulate cleanup without deleting any files");
         Console.WriteLine("    --force, -y              Execute cleanup without interactive confirmation prompt");
+        Console.WriteLine("    --detailed-exit-code     Return exit code 1 when clean reclaims >0 bytes (otherwise 0)");
+        Console.WriteLine("    --path <dir>             Target directory for duplicates or spacelens (repeatable)");
+        Console.WriteLine("    --min-size-mb <N>        Minimum file size threshold in MB for spacelens (Default: 50)");
+        Console.WriteLine("    --check-whql             Query Microsoft Windows Update for WHQL driver updates");
         Console.WriteLine("    --keep <oldest|newest>   Preserve oldest or newest file when finding/recycling duplicates");
         Console.WriteLine("    --recycle                Move redundant duplicate copies to Windows Recycle Bin");
         Console.WriteLine("    --json                   Emit machine-readable JSON to stdout (suppresses banners)");
@@ -236,7 +240,7 @@ public static class TerminalManual
         Console.WriteLine();
         Console.WriteLine("    OPTIONS:");
         Console.WriteLine("      --min-size-mb <N>       Minimum file size threshold in Megabytes (Default: 50 MB).");
-        Console.WriteLine("      --json                  Emit JSON array sorted by size in descending order.");
+        Console.WriteLine("      --json                  Emit JSON object containing scan metadata and top 100 items sorted by size.");
         Console.WriteLine();
         Console.WriteLine("    EXAMPLES:");
         Console.WriteLine("      pilgrim spacelens");
@@ -329,7 +333,7 @@ public static class TerminalManual
         Console.WriteLine("    Code   Meaning                       Description");
         Console.WriteLine("    ----   ---------------------------   ---------------------------------------------------");
         Console.WriteLine("    0      OK / Success                  Audit or cleanup succeeded; within threshold.");
-        Console.WriteLine("    1      Cleaned (Space Reclaimed)     Cleanup succeeded and freed >0 bytes (or use 0).");
+        Console.WriteLine("    1      Cleaned (Space Reclaimed)     Returned only with --detailed-exit-code when >0 bytes were freed.");
         Console.WriteLine("    2      Warning / Threshold Exceeded  Audit exceeded --fail-threshold-gb.");
         Console.WriteLine("    3      Elevation Required            Requested operation requires Administrator rights.");
         Console.WriteLine("    4      Invalid Arguments / Aborted   Invalid flag/module, or clean/recycle aborted without --force in JSON mode.");
