@@ -93,6 +93,8 @@ public class Program
         await RunTest("Ring 3 UI: IconKeyToSymbolConverter & Module/Help Keys", UiDocsAndGuardrailTests.TestIconKeyToSymbolConverterAndUiSync);
         await RunTest("Ring 3 UI: SettingsViewModel HKLM Policy & Exclusions", UiDocsAndGuardrailTests.TestSettingsViewModelPolicyDisplay);
         await RunTest("Ring 3 UI: CobaltTheme & All 14 Modular Views Verified", UiDocsAndGuardrailTests.TestMainWindowAndViewsXamlLoad);
+        await RunTest("Ring 4A Security: WinVerifyTrust Handle & Publisher Pin", SecurityAndInteropTests.TestAuthenticodeVerifierContracts);
+        await RunTest("Ring 4A A11y: Contrast, Focus Rings & DonutGauge Peer", UiDocsAndGuardrailTests.TestAccessibilityGuardrails);
 
         Console.WriteLine();
         Console.WriteLine("---------------------------------------------------------------");

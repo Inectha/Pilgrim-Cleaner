@@ -218,4 +218,82 @@ internal static class UiDocsAndGuardrailTests
         }
         return Task.CompletedTask;
     }
+
+    internal static Task TestAccessibilityGuardrails()
+    {
+        string repoRoot = FindRepoRoot();
+        string themeXaml = File.ReadAllText(Path.Combine(repoRoot, "Themes", "CobaltTheme.xaml"));
+        Assert(themeXaml.Contains("x:Key=\"PilgrimFocusVisualStyle\""), "CobaltTheme.xaml must define PilgrimFocusVisualStyle.");
+        Assert(themeXaml.Contains("x:Key=\"BrushTextMuted\""), "CobaltTheme.xaml must define BrushTextMuted.");
+
+        var xamlFiles = new List<string>
+        {
+            Path.Combine(repoRoot, "App.xaml"),
+            Path.Combine(repoRoot, "Themes", "CobaltTheme.xaml"),
+            Path.Combine(repoRoot, "MainWindow.xaml")
+        };
+        xamlFiles.AddRange(Directory.EnumerateFiles(Path.Combine(repoRoot, "Views"), "*.xaml", SearchOption.TopDirectoryOnly));
+
+        var buttonRegex = new Regex(@"<Button\b(.*?)(?:/>|>(.*?)</Button>)", RegexOptions.Singleline | RegexOptions.Compiled);
+        var violations = new List<string>();
+        foreach (string file in xamlFiles)
+        {
+            string rel = Path.GetRelativePath(repoRoot, file);
+            string text = File.ReadAllText(file);
+            if (text.Contains("FocusVisualStyle=\"{x:Null}\"", StringComparison.OrdinalIgnoreCase))
+                violations.Add($"{rel} disables focus ring with FocusVisualStyle=\"{{x:Null}}\".");
+            if (text.Contains("IsDefault=\"True\"", StringComparison.OrdinalIgnoreCase))
+                violations.Add($"{rel} sets IsDefault=\"True\" (unsafe default focus).");
+            if (Regex.IsMatch(text, @"Foreground=""#(?:475569|64748B)""", RegexOptions.IgnoreCase))
+                violations.Add($"{rel} contains low-contrast #475569/#64748B foreground.");
+
+            foreach (Match m in buttonRegex.Matches(text))
+            {
+                string attrs = m.Groups[1].Value;
+                string body = m.Groups[2].Value;
+                bool hasName = attrs.Contains("AutomationProperties.Name=", StringComparison.Ordinal) ||
+                               Regex.IsMatch(attrs, @"\bContent\s*=\s*""[^""]+""") ||
+                               body.Contains("<TextBlock", StringComparison.Ordinal) ||
+                               body.Contains("Text=", StringComparison.Ordinal);
+                if (!hasName)
+                    violations.Add($"{rel} has an icon-only Button missing AutomationProperties.Name.");
+            }
+        }
+        Assert(violations.Count == 0, "Accessibility guardrail violations:\n" + string.Join("\n", violations));
+
+        // Verify DonutGaugeAutomationPeer exposes readable progress telemetry (dedicated STA thread)
+        Exception? staError = null;
+        string peerName = string.Empty;
+        System.Windows.Automation.Peers.AutomationControlType peerType = default;
+        var staThread = new Thread(() =>
+        {
+            try
+            {
+                var gauge = new LuminaCleaner.Controls.DonutGaugeControl
+                {
+                    Value = 0.75,
+                    PrimaryText = "4.20 GB",
+                    SecondaryText = "Recoverable Storage",
+                    StatusBadgeText = "Ready"
+                };
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(gauge);
+                Assert(peer != null, "DonutGaugeControl must expose an AutomationPeer.");
+                peerType = peer!.GetAutomationControlType();
+                peerName = peer.GetName();
+            }
+            catch (Exception ex)
+            {
+                staError = ex;
+            }
+        });
+        staThread.SetApartmentState(ApartmentState.STA);
+        staThread.Start();
+        staThread.Join();
+        if (staError != null) throw staError;
+
+        Assert(peerType == System.Windows.Automation.Peers.AutomationControlType.ProgressBar,
+            "DonutGaugeAutomationPeer must report ProgressBar control type.");
+        Assert(peerName.Contains("4.20 GB") && peerName.Contains("75%"), $"Unexpected DonutGaugeAutomationPeer name: '{peerName}'.");
+        return Task.CompletedTask;
+    }
 }
