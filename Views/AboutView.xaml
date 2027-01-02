@@ -1,0 +1,202 @@
+<UserControl x:Class="LuminaCleaner.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:core="clr-namespace:LuminaCleaner;assembly=PilgrimCleaner.Core"
+             xmlns:ctrl="clr-namespace:LuminaCleaner.Controls">
+    <ScrollViewer
+                  VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="28,24,28,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Brand Presentation Card -->
+            <Border Grid.Row="0" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,20">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Pilgrim Cleaner Material 3 Pcl Brand Emblem -->
+                    <ctrl:PilgrimLogoControl Grid.Column="0"
+                                             Width="128"
+                                             Height="128"
+                                             ShowSquircleBackground="True"
+                                             GlowOpacity="0.85"
+                                             Margin="0,0,24,0"
+                                             VerticalAlignment="Center" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Pilgrim Cleaner" FontSize="28" FontWeight="Bold" Foreground="#FFFFFF" />
+                        <TextBlock Text="Developed by Pilgrim Software" FontSize="16" FontWeight="SemiBold" Foreground="#A8C7FA" Margin="0,2,0,0" />
+                        <TextBlock Text="Windows Disk Cleaner, Application Uninstaller, Safe WHQL Driver Auditor &amp; Sysadmin CLI" FontSize="15" Foreground="#94A3B8" Margin="0,6,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Border Background="#B8182B49" CornerRadius="4" Padding="8,4" Margin="0,0,8,0">
+                                <TextBlock Text="{x:Static core:AppInfo.VersionLabel}" FontSize="14" FontWeight="Bold" Foreground="#A8C7FA" />
+                            </Border>
+                            <Border Background="#B8182B49" CornerRadius="4" Padding="8,4" Margin="0,0,8,0">
+                                <TextBlock Text=".NET 10.0 Windows x64" FontSize="14" FontWeight="Bold" Foreground="#94A3B8" />
+                            </Border>
+                            <Border Background="#B8182B49" CornerRadius="4" Padding="8,4" Margin="0,0,8,0">
+                                <TextBlock Text="Sysadmin CLI (pilgrim.exe)" FontSize="14" FontWeight="Bold" Foreground="#81C995" />
+                            </Border>
+                            <Border Background="#B8182B49" BorderBrush="#A8C7FA" BorderThickness="1" CornerRadius="4" Padding="8,4">
+                                <TextBlock Text="GNU GPLv3 Licensed" FontSize="14" FontWeight="Bold" Foreground="#A8C7FA" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- In-App Update Controls -->
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0" VerticalAlignment="Center">
+                            <Button Command="{Binding CheckForUpdatesCommand}"
+                                    Background="#B8182B49"
+                                    BorderBrush="#A8C7FA"
+                                    BorderThickness="1"
+                                    Foreground="#A8C7FA"
+                                    Padding="12,6"
+                                    Margin="0,0,10,0"
+                                    Cursor="Hand">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="15" Foreground="#A8C7FA" Margin="0,0,6,0" />
+                                    <TextBlock Text="Check for Updates" FontSize="13" FontWeight="Bold" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Command="{Binding InstallUpdateCommand}"
+                                    Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}"
+                                    Background="#B813231D"
+                                    BorderBrush="#81C995"
+                                    BorderThickness="1"
+                                    Foreground="#81C995"
+                                    Padding="12,6"
+                                    Margin="0,0,12,0"
+                                    Cursor="Hand">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="15" Foreground="#81C995" Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding UpdateButtonText}" FontSize="13" FontWeight="Bold" />
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock Text="{Binding UpdateStatusText}"
+                                       FontSize="13"
+                                       Foreground="#94A3B8"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="460" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Enterprise Safety Manifesto Card -->
+            <Border Grid.Row="1" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,20">
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="ENTERPRISE SAFETY MANIFESTO &amp; SYSTEM POLICIES" FontSize="14" FontWeight="Bold" Foreground="#A8C7FA" Margin="0,0,0,14" />
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="1. Zero Registry Tampering" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" />
+                            <TextBlock Text="Pilgrim Cleaner never modifies, optimizes, or cleans the Windows Registry. Registry cleaners cause system degradation without measurable benefit." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,2,0,8" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="2. Zero RAM Flushing" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" />
+                            <TextBlock Text="No artificial working-set trims or memory dumping hacks that force Windows to thrash the page file." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,2,0,8" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="3. Mandatory 24-Hour Age Safety Buffer" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" />
+                            <TextBlock Text="Files created or modified within the last 24 hours in temp folders are strictly skipped to protect running software installers and active background operations." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,2,0,8" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="4. Resilient File Access" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" />
+                            <TextBlock Text="Gracefully catches and suppresses UnauthorizedAccessException and IOException for files currently locked by the OS or running applications, transparently recording them to the debug log." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,2,0,8" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="5. Mandatory Audit Preview (No Blind Deletions)" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" />
+                            <TextBlock Text="Three-stage architecture: Scan &amp; Audit -&gt; Review &amp; Selection -&gt; Explicit Execution. Every byte is accounted for before purging." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,2,0,8" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="ShieldCheckmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="20" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="6. Native Windows Shell API Integration" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" />
+                            <TextBlock Text="Recycle Bin querying and emptying is performed strictly using the official Microsoft Shell32 API (SHEmptyRecycleBinW and SHQueryRecycleBinW)." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- GNU General Public License v3.0 Card -->
+            <Border Grid.Row="2" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,20">
+                <StackPanel Orientation="Vertical">
+                    <Grid Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Code24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="20" Margin="0,0,10,0" />
+                            <TextBlock Text="FREE &amp; OPEN SOURCE: GNU GENERAL PUBLIC LICENSE v3 (GPLv3)" FontSize="14" FontWeight="Bold" Foreground="#A8C7FA" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Border Background="#B8182B49" BorderBrush="#A8C7FA" BorderThickness="1" CornerRadius="4" Padding="8,3" HorizontalAlignment="Right">
+                            <TextBlock Text="GNU GPLv3" FontWeight="Bold" FontSize="12.5" Foreground="#A8C7FA" />
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="Pilgrim Cleaner is Free and Open Source Software developed by Pilgrim Software under the terms of the GNU General Public License as published by the Free Software Foundation, version 3 or later." FontSize="14" Foreground="#E2E8F0" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                    <TextBlock Text="Copyright (C) 2026 Pilgrim Software. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for full terms." FontSize="13" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10" />
+
+                    <Border Background="#0B131E" BorderBrush="#16273A" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Checkmark24" Foreground="{StaticResource BrushPilgrimEmerald}" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Text="Freedom to run, study, modify, and redistribute this software freely without vendor lock-in." FontSize="13" FontWeight="SemiBold" Foreground="#81C995" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

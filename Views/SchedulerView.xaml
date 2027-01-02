@@ -1,0 +1,205 @@
+<UserControl x:Class="LuminaCleaner.Views.SchedulerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="28,24,28,16">
+            <Grid Margin="0,0,0,16">
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Timer24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="24" Margin="0,0,10,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Automated Background Maintenance" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Configure weekly headless maintenance routines via Windows Task Scheduler with native Windows 11 Toasts." FontSize="14" Foreground="#94A3B8" Margin="34,2,0,0" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right" Style="{StaticResource PilgrimSecondaryButtonStyle}" Command="{Binding Scheduler.SendTestToastCommand}" Padding="14,8">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Alert24" FontSize="15" Margin="0,0,6,0" />
+                        <TextBlock Text="Test Toast Notification" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Border Style="{StaticResource PilgrimCardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="AUTOMATED BACKGROUND MAINTENANCE" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="{Binding Scheduler.TaskInfo.ScheduleDetails, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding Scheduler.StatusMessage}" FontSize="13.5" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding Scheduler.IsScheduleActive, Mode=OneWay}"
+                                     Command="{Binding Scheduler.ToggleScheduleCommand}"
+                                     VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Margin="28,0,28,12" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Live Task Verification Grid (Answers: How do I know it runs?) -->
+                <Border Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="WINDOWS TASK SCHEDULER VERIFICATION TELEMETRY" FontWeight="Bold" FontSize="12.5" Foreground="#A8C7FA" />
+                            <Button HorizontalAlignment="Right" Style="{StaticResource PilgrimSecondaryButtonStyle}" Command="{Binding Scheduler.RefreshStatusCommand}" Padding="8,3">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowCounterclockwise24" FontSize="13.5" Margin="0,0,4,0" />
+                                    <TextBlock Text="Refresh Status" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <!-- Next Run Time -->
+                            <Border Grid.Column="0" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <TextBlock Text="NEXT SCHEDULED RUN" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="{Binding Scheduler.TaskInfo.NextRunTime, Mode=OneWay}" FontSize="14.5" FontWeight="Bold" Foreground="#A8C7FA" Margin="0,4,0,0" />
+                                    <TextBlock Text="Exact OS Trigger Time" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <!-- Task Status -->
+                            <Border Grid.Column="1" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="3,0,3,0">
+                                <StackPanel>
+                                    <TextBlock Text="TASK STATE" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="{Binding Scheduler.TaskInfo.Status, Mode=OneWay}" FontSize="14.5" FontWeight="Bold" Foreground="#81C995" Margin="0,4,0,0" />
+                                    <TextBlock Text="Windows Task Engine" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <!-- Last Run Time -->
+                            <Border Grid.Column="2" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="3,0,3,0">
+                                <StackPanel>
+                                    <TextBlock Text="LAST EXECUTION" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="{Binding Scheduler.TaskInfo.LastRunTime, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding Scheduler.TaskInfo.LastResult, StringFormat='Result Code: {0}'}" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <!-- OS Task Path -->
+                            <Border Grid.Column="3" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="6,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="OS TASK NAME" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="{Binding Scheduler.TaskInfo.TaskPath, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,4,0,0" />
+                                    <TextBlock Text="Arguments: --silent-audit" FontSize="11.5" Foreground="#38BDF8" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Quick Verification Action Buttons -->
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Button Style="{StaticResource PilgrimPrimaryButtonStyle}" Command="{Binding Scheduler.RunTaskNowCommand}" Padding="14,7" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Flash24" FontSize="14" Margin="0,0,6,0" />
+                                    <TextBlock Text="Trigger Task Now (Test Execution)" FontWeight="Bold" FontSize="13" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PilgrimSecondaryButtonStyle}" Command="{Binding Scheduler.OpenTaskSchedulerCommand}" Padding="14,7">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Open24" FontSize="14" Margin="0,0,6,0" />
+                                    <TextBlock Text="Inspect in Windows Task Scheduler (taskschd.msc)" FontSize="13" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Custom Date, Day & Time Configuration Panel -->
+                <Border Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="CUSTOMIZE SCHEDULE (FREQUENCY, DAY &amp; TIME)" FontWeight="Bold" FontSize="12.5" Foreground="#A8C7FA" Margin="0,0,0,12" />
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Frequency Selection -->
+                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                <TextBlock Text="Frequency" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                                <ComboBox SelectedValuePath="Content" SelectedValue="{Binding Scheduler.SelectedFrequency, Mode=TwoWay}"
+                                          Background="#091322" Foreground="#FFFFFF" BorderBrush="#1C2F46" Padding="10,6">
+                                    <ComboBoxItem Content="Weekly" IsSelected="True" />
+                                    <ComboBoxItem Content="Daily" />
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Day of Week Selection -->
+                            <StackPanel Grid.Column="1" Margin="5,0,5,0">
+                                <TextBlock Text="Day of Week" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                                <ComboBox SelectedValuePath="Content" SelectedValue="{Binding Scheduler.SelectedDay, Mode=TwoWay}"
+                                          Background="#091322" Foreground="#FFFFFF" BorderBrush="#1C2F46" Padding="10,6">
+                                    <ComboBoxItem Content="Sunday" IsSelected="True" />
+                                    <ComboBoxItem Content="Monday" />
+                                    <ComboBoxItem Content="Tuesday" />
+                                    <ComboBoxItem Content="Wednesday" />
+                                    <ComboBoxItem Content="Thursday" />
+                                    <ComboBoxItem Content="Friday" />
+                                    <ComboBoxItem Content="Saturday" />
+                                </ComboBox>
+                            </StackPanel>
+
+                            <!-- Time of Day Selection -->
+                            <StackPanel Grid.Column="2" Margin="10,0,0,0">
+                                <TextBlock Text="Execution Time" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                                <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding Scheduler.SelectedTime, Mode=TwoWay}"
+                                          Background="#091322" Foreground="#FFFFFF" BorderBrush="#1C2F46" Padding="10,6">
+                                    <ComboBoxItem Content="02:00 AM (Overnight - Recommended)" Tag="02:00" IsSelected="True" />
+                                    <ComboBoxItem Content="06:00 AM (Early Morning)" Tag="06:00" />
+                                    <ComboBoxItem Content="12:00 PM (Midday)" Tag="12:00" />
+                                    <ComboBoxItem Content="18:00 PM (Evening)" Tag="18:00" />
+                                    <ComboBoxItem Content="22:00 PM (Night)" Tag="22:00" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Alert Threshold & Save Button -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Notification Storage Threshold" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,4" />
+                                <TextBlock Text="Only dispatch a Windows 11 Toast notification when recoverable storage exceeds 1.0 GB." FontSize="12.5" Foreground="#94A3B8" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Style="{StaticResource PilgrimPrimaryButtonStyle}"
+                                    Command="{Binding Scheduler.ApplyScheduleChangesCommand}"
+                                    Background="{StaticResource BrushPilgrimGlowButton}"
+                                    Padding="18,8" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Save24" FontSize="15" Margin="0,0,6,0" />
+                                    <TextBlock Text="Save &amp; Apply Schedule" FontWeight="Bold" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Architecture Manifesto Card -->
+                <Border Style="{StaticResource PilgrimCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="HOW WINDOWS TASK SCHEDULER EXECUTES SILENT AUDITS" FontWeight="Bold" FontSize="14" Foreground="#A8C7FA" Margin="0,0,0,10" />
+                        <TextBlock Text="When activated, the native Windows Task Scheduler service (Schedule / schtasks.exe) invokes Pilgrim Cleaner in headless silent mode ('--silent-audit') at your chosen time. The app scans your storage targets in under 3 seconds with zero UI footprint. If junk cache exceeds your threshold, a native Windows 11 notification banner is displayed inviting you to review or purge. Zero permanent background memory or CPU usage when idle." FontSize="14" Foreground="#94A3B8" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+
+</UserControl>

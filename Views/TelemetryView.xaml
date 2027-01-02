@@ -1,0 +1,159 @@
+<UserControl x:Class="LuminaCleaner.Views.TelemetryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="28,24,28,16">
+            <Grid Margin="0,0,0,16">
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Heart24" Foreground="{StaticResource BrushPilgrimCyan}" FontSize="24" Margin="0,0,10,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Hardware Telemetry &amp; Battery Health" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Real-time monitoring of CPU load, RAM allocation, and laptop battery wear. Zero RAM flushing hacks." FontSize="14" Foreground="#94A3B8" Margin="34,2,0,0" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right" Style="{StaticResource PilgrimSecondaryButtonStyle}" Command="{Binding Telemetry.ToggleMonitoringCommand}" Padding="16,8">
+                    <TextBlock Text="{Binding Telemetry.StatusMessage}" />
+                </Button>
+            </Grid>
+
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <!-- CPU -->
+                <Border Grid.Column="0" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,6,0" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock Text="PROCESSOR (CPU)" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.CpuUsagePercent, Mode=OneWay, StringFormat='{}{0:N1}%'}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,2,0,0" />
+                        <ProgressBar Value="{Binding Telemetry.Telemetry.CpuUsagePercent, Mode=OneWay}" Height="5" Foreground="{StaticResource BrushPilgrimCyan}" Background="#18273A" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.CpuName, Mode=OneWay}" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.CpuCoresDescription, Mode=OneWay}" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.ProcessCount, Mode=OneWay, StringFormat='{}{0} Active Processes'}" FontSize="11.5" Foreground="#38BDF8" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+                <!-- RAM -->
+                <Border Grid.Column="1" Style="{StaticResource PilgrimCardStyle}" Margin="3,0,3,0" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock Text="MEMORY (RAM)" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.RamUsagePercent, Mode=OneWay, StringFormat='{}{0}%'}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimEmerald}" Margin="0,2,0,0" />
+                        <ProgressBar Value="{Binding Telemetry.Telemetry.RamUsagePercent, Mode=OneWay}" Height="5" Foreground="{StaticResource BrushPilgrimEmerald}" Background="#18273A" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.FormattedRamUsed, Mode=OneWay, StringFormat='{}In Use: {0}'}" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.FormattedRamTotal, Mode=OneWay, StringFormat='{}Total Installed: {0}'}" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.FormattedRamAvailable, Mode=OneWay, StringFormat='{}Available: {0}'}" FontSize="11.5" Foreground="#34D399" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+                <!-- GPU -->
+                <Border Grid.Column="2" Style="{StaticResource PilgrimCardStyle}" Margin="3,0,3,0" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock Text="GRAPHICS (GPU)" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.GpuName, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.FormattedGpuVram, Mode=OneWay}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.GpuDriverVersion, Mode=OneWay}" FontSize="11.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                        <TextBlock Text="DirectX 12 / D3D12 Ready" FontSize="11.5" Foreground="#A78BFA" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+                <!-- OS & Uptime -->
+                <Border Grid.Column="3" Style="{StaticResource PilgrimCardStyle}" Margin="6,0,0,0" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock Text="OS &amp; SYSTEM UPTIME" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.SystemUptimeText, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="#F59E0B" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.OsVersionText, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.CpuArchitecture, Mode=OneWay}" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.MachineName, Mode=OneWay, StringFormat='{}Host: {0}'}" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Margin="28,0,28,12" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Storage Volumes Section -->
+                <Border Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="LOGICAL DISK VOLUMES &amp; PARTITIONS" FontWeight="Bold" FontSize="14" Foreground="#A8C7FA" Margin="0,0,0,12" />
+                        <ItemsControl ItemsSource="{Binding Telemetry.Telemetry.Drives}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="180" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="6" Background="#111F31" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <ui:SymbolIcon Symbol="Storage24" FontSize="20" Foreground="{StaticResource BrushPilgrimCyan}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding DriveLetter}" FontWeight="Bold" FontSize="14.5" Foreground="#FFFFFF" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding VolumeLabel, StringFormat='({0})'}" FontSize="13.5" Foreground="#94A3B8" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding FileSystem, StringFormat='{}File System: {0}'}" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="14,0,20,0">
+                                                <Grid Margin="0,0,0,4">
+                                                    <TextBlock Text="{Binding UsagePercent, StringFormat='{}{0:N1}% Used'}" FontSize="12.5" FontWeight="Bold" Foreground="#FFFFFF" />
+                                                    <TextBlock HorizontalAlignment="Right" FontSize="12" Foreground="#94A3B8">
+                                                        <Run Text="{Binding FormattedUsed, Mode=OneWay}" />
+                                                        <Run Text=" / " />
+                                                        <Run Text="{Binding FormattedTotal, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </Grid>
+                                                <ProgressBar Value="{Binding UsagePercent, Mode=OneWay}" Height="7" Background="#18273A" Foreground="{StaticResource BrushPilgrimCyan}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="3" Background="#11243A" CornerRadius="6" Padding="10,5" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding FormattedFree, StringFormat='{}{0} Free'}" FontWeight="Bold" FontSize="12.5" Foreground="#34D399" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Battery & Power Section -->
+                <Border Style="{StaticResource PilgrimCardStyle}" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#122538" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,14,0">
+                            <ui:SymbolIcon Symbol="BatteryCharge24" FontSize="20" Foreground="{StaticResource BrushPilgrimEmerald}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="POWER SOURCE &amp; BATTERY STATUS" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="{Binding Telemetry.Telemetry.BatteryStatus}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding Telemetry.Telemetry.BatteryHealthVerdict}" FontSize="13" Foreground="{StaticResource BrushPilgrimEmerald}" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Background="#0C1B2B" CornerRadius="6" Padding="14,8" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Telemetry.Telemetry.BatteryPercent, StringFormat='{}{0}% Charge'}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource BrushPilgrimCyan}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Enterprise Manifesto Card -->
+                <Border Style="{StaticResource PilgrimCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="ENTERPRISE MEMORY &amp; PROCESSOR INTEGRITY" FontWeight="Bold" FontSize="14" Foreground="#A8C7FA" Margin="0,0,0,10" />
+                        <TextBlock Text="Pilgrim Cleaner adheres to the Windows kernel architecture manifesto: memory flushing hacks are strictly disabled. Windows dynamically manages standby cache to accelerate disk reads. Telemetry provides authentic real-time metrics without thrashing page files." FontSize="14" Foreground="#94A3B8" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+
+</UserControl>
