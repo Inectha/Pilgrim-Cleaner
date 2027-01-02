@@ -76,7 +76,7 @@
         </div>
 
         <div class="hero-frame">
-          <img src="screenshots/dashboard.png" alt="Pilgrim Cleaner Dashboard showing Storage Health Audit" class="zoomable" loading="eager" />
+          <img src="screenshots/dashboard.webp" alt="Pilgrim Cleaner Dashboard showing Storage Health Audit" class="zoomable" loading="eager" />
         </div>
       </div>
     </section>
@@ -190,7 +190,7 @@
         <div class="tabs" id="screenshot-tabs" role="tablist" aria-label="Application screenshots"></div>
 
         <div class="showcase-card" role="tabpanel" id="screenshot-panel">
-          <img id="showcase-img" src="screenshots/dashboard.png" alt="Pilgrim Cleaner Dashboard showing Storage Health Audit" class="zoomable" loading="lazy" />
+          <img id="showcase-img" src="screenshots/dashboard.webp" alt="Pilgrim Cleaner Dashboard showing Storage Health Audit" class="zoomable" loading="lazy" />
           <div class="showcase-caption">
             <div>
               <h3 id="showcase-title">Dashboard &amp; Storage Health Audit</h3>
@@ -214,7 +214,7 @@
           <article class="feature-card">
             <span class="feature-tag">Storage</span>
             <h3>Granular Cleaning Modules</h3>
-            <p>System Temp, Crash Dumps &amp; WER, non-destructive Chrome &amp; Edge Browser Caches (cookies &amp; passwords untouched), Recycle Bin, Delivery Optimization, Developer Caches (NPM, pnpm, NuGet, Cargo, Pip, Rust), DISM WinSxS Component Store, and rotated IIS/CBS Server Logs.</p>
+            <p>System Temp, Crash Dumps &amp; WER, non-destructive Chrome, Edge, Brave, Vivaldi &amp; Firefox (<code>%LOCALAPPDATA%</code> cache only) Browser Caches, Recycle Bin, Delivery Optimization, Developer Caches (NPM, pnpm, NuGet, Cargo, Pip, Rust), DISM WinSxS Component Store, and rotated IIS/CBS Server Logs.</p>
           </article>
           <article class="feature-card">
             <span class="feature-tag">Explorer</span>
@@ -266,7 +266,7 @@
             </div>
             <div class="profile-card">
               <code>--json &bull; --event-log &bull; --dry-run</code>
-              <p>Pipe telemetry straight into PowerShell, write Event Log IDs 1000&ndash;1003, and require <code>--force</code> for unattended cleanup.</p>
+              <p>Pipe <code>schemaVersion: 1</code> telemetry into PowerShell, write Event Log IDs 1000&ndash;1003, enforce <code>HKLM</code> policies, use <code>--timeout</code> / <code>--min-free-gb</code>, and grab Intune / NinjaOne / Datto scripts in <code>scripts/rmm/</code>.</p>
             </div>
           </div>
 
@@ -301,7 +301,7 @@ if ($audit.totalRecoverableBytes -gt 5GB) {
         <div class="section-head">
           <div class="section-eyebrow">Get Started</div>
           <h2>Install Pilgrim Cleaner</h2>
-          <p>Requires the <a href="https://dotnet.microsoft.com/download/dotnet/10.0" target="_blank" rel="noopener" class="text-link">.NET 10 Desktop Runtime (x64)</a>. All releases include <code>SHA256SUMS.txt</code>.</p>
+          <p>Requires the <a href="https://dotnet.microsoft.com/download/dotnet/10.0" target="_blank" rel="noopener" class="text-link">.NET 10 Desktop Runtime (x64)</a>. All releases include <code>SHA256SUMS.txt</code>, a <strong>CycloneDX 1.7 SBOM</strong>, and SLSA Build Provenance.</p>
         </div>
 
         <div class="download-grid">
@@ -359,16 +359,19 @@ if ($audit.totalRecoverableBytes -gt 5GB) {
 
   <script>
     const shots = [
-      { label: "Dashboard", src: "screenshots/dashboard.png", title: "Dashboard & Storage Health Audit", desc: "Real-time asynchronous storage audit with custom vector donut gauge and protected-file guardrail counters." },
-      { label: "Storage Audit", src: "screenshots/storage-modules.png", title: "Storage Target Audit", desc: "Granular cleaning modules with live 24-hour safety buffer metrics before any deletion takes place." },
-      { label: "Apps Manager", src: "screenshots/app-manager.png", title: "Applications & Software Manager", desc: "Win32 and Microsoft Store inventory with quiet uninstall support and AppData residue hunting." },
-      { label: "Driver Health", src: "screenshots/driver-health.png", title: "Hardware Driver Health & WHQL Auditor", desc: "Official Microsoft WHQL signature checks and Windows Update API (WUApiLib) queries only." },
-      { label: "System Vitals", src: "screenshots/system-vitals.png", title: "System Vitals & Telemetry", desc: "Accurate CPU, RAM, GPU, and disk partition metrics using native Win32 APIs — zero RAM flushing hacks." },
-      { label: "Privacy Shield", src: "screenshots/privacy-shield.png", title: "Privacy & Footprint Shield", desc: "Audit and selectively clear Recent Docs, Taskbar Jump Lists, Explorer Run MRU, and Clipboard buffer." },
-      { label: "Action Terminal", src: "screenshots/action-terminal.png", title: "Operational Action Terminal", desc: "Live transparent log showing every inspected module, protected file count, and elevation-skipped target." },
-      { label: "Automation", src: "screenshots/automation.png", title: "Automated Background Maintenance", desc: "Native Windows Task Scheduler integration with headless audits and Windows 11 toast notifications." },
-      { label: "User Manual", src: "screenshots/user-manual.png", title: "Built-In User Manual & Knowledge Base", desc: "13 searchable offline documentation chapters covering safety policies, modules, and the Sysadmin CLI." },
-      { label: "About", src: "screenshots/about.png", title: "About Pilgrim & Enterprise Safety Manifesto", desc: "Clear overview of Pilgrim Cleaner's non-destructive commitments, update check, and GPLv3 licensing." }
+      { label: "Dashboard", src: "screenshots/dashboard.webp", title: "Dashboard & Storage Health Audit", desc: "Real-time asynchronous storage audit with custom vector donut gauge, Export Report, and protected-file guardrail counters." },
+      { label: "Storage Audit", src: "screenshots/storage-modules.webp", title: "Storage Target Audit", desc: "Granular cleaning modules with live 24-hour safety buffer metrics before any deletion takes place." },
+      { label: "Space Lens", src: "screenshots/space-lens.webp", title: "Space Lens: Large & Ancient Files", desc: "Catalog large archives, disk images, installers, and videos with size, age, and type filters — recycle safely with undo." },
+      { label: "Duplicates", src: "screenshots/duplicates.webp", title: "Duplicate & Redundant File Finder", desc: "Two-tier cryptographic SHA-256 matching with NTFS hardlink deduplication, Original (Keep) protection, and Recycle Bin removal." },
+      { label: "Apps Manager", src: "screenshots/app-manager.webp", title: "Applications & Software Manager", desc: "Win32 and Microsoft Store inventory with quiet uninstall support and AppData residue hunting." },
+      { label: "Driver Health", src: "screenshots/driver-health.webp", title: "Hardware Driver Health & WHQL Auditor", desc: "Official Microsoft WHQL signature checks and Windows Update API (WUApiLib) queries only." },
+      { label: "Startup Boot", src: "screenshots/startup.webp", title: "Startup Boot Accelerator", desc: "Reversible enable/disable toggles using Windows StartupApproved bitmasks (64-bit, 32-bit WOW6432Node, and Startup folders)." },
+      { label: "System Vitals", src: "screenshots/system-vitals.webp", title: "System Vitals & Telemetry", desc: "Accurate CPU, RAM, GPU, and disk partition metrics using native Win32 APIs — zero RAM flushing hacks." },
+      { label: "Privacy Shield", src: "screenshots/privacy-shield.webp", title: "Privacy & Footprint Shield", desc: "Audit and selectively clear Recent Docs, Taskbar Jump Lists, Explorer Run MRU, and Clipboard buffer." },
+      { label: "Action Terminal", src: "screenshots/action-terminal.webp", title: "Operational Action Terminal", desc: "Live transparent log showing every inspected module, protected file count, and elevation-skipped target." },
+      { label: "Automation", src: "screenshots/automation.webp", title: "Automated Background Maintenance", desc: "Native Windows Task Scheduler integration with headless audits and Windows 11 toast notifications." },
+      { label: "User Manual", src: "screenshots/user-manual.webp", title: "Built-In User Manual & Knowledge Base", desc: "13 searchable offline documentation chapters covering safety policies, modules, and the Sysadmin CLI." },
+      { label: "About", src: "screenshots/about.webp", title: "About Pilgrim & Enterprise Safety Manifesto", desc: "Clear overview of Pilgrim Cleaner's non-destructive commitments, update check, and GPLv3 licensing." }
     ];
 
     const tabsEl = document.getElementById("screenshot-tabs");

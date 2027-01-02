@@ -18,6 +18,9 @@
   <a href="https://github.com/Inectha/Pilgrim-Cleaner/releases/latest">
     <img src="https://img.shields.io/github/v/release/Inectha/Pilgrim-Cleaner?style=for-the-badge&color=0B57D0&labelColor=0B0F17" alt="Latest Release" />
   </a>
+  <a href="https://github.com/Inectha/Pilgrim-Cleaner/releases">
+    <img src="https://img.shields.io/github/downloads/Inectha/Pilgrim-Cleaner/total?style=for-the-badge&color=81C995&label=Downloads&labelColor=0B0F17" alt="GitHub Downloads" />
+  </a>
   <a href="https://github.com/Inectha/Pilgrim-Cleaner/actions/workflows/ci.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/Inectha/Pilgrim-Cleaner/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0B0F17" alt="CI Status" />
   </a>
@@ -42,7 +45,7 @@
 
 <br />
 
-<img src="docs/screenshots/dashboard.png" alt="Pilgrim Cleaner Dashboard — Storage Health Audit" width="900" />
+<img src="docs/screenshots/dashboard.webp" alt="Pilgrim Cleaner Dashboard — Storage Health Audit" width="900" />
 
 </div>
 
@@ -82,53 +85,67 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/storage-modules.png" alt="Storage Target Audit" />
+      <img src="docs/screenshots/storage-modules.webp" alt="Storage Target Audit" loading="lazy" />
       <br /><sub><b>Storage Target Audit</b> — Granular cleaning modules with live 24h guardrail metrics</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/app-manager.png" alt="Applications & Software Manager" />
+      <img src="docs/screenshots/app-manager.webp" alt="Applications & Software Manager" loading="lazy" />
       <br /><sub><b>Applications Manager</b> — Win32 & Microsoft Store apps with quiet uninstall & residue hunter</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/driver-health.png" alt="Hardware Driver Health & WHQL Auditor" />
+      <img src="docs/screenshots/driver-health.webp" alt="Hardware Driver Health & WHQL Auditor" loading="lazy" />
       <br /><sub><b>WHQL Driver Health</b> — Official Microsoft signature verification & Windows Update API</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/system-vitals.png" alt="System Vitals & Telemetry" />
+      <img src="docs/screenshots/system-vitals.webp" alt="System Vitals & Telemetry" loading="lazy" />
       <br /><sub><b>System Vitals</b> — Real-time CPU, RAM, GPU, and disk telemetry without memory hacks</sub>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>View More Screenshots (Privacy, Action Terminal, Automation, Built-in Manual & About)</b></summary>
+<summary><b>View More Screenshots (Space Lens, Duplicates, Startup, Privacy, Action Terminal, Automation, Manual & About)</b></summary>
 <br />
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/privacy-shield.png" alt="Privacy & Footprint Shield" />
+      <img src="docs/screenshots/space-lens.webp" alt="Space Lens — Large & Ancient Files" loading="lazy" />
+      <br /><sub><b>Space Lens</b> — Catalog large archives, ISOs, videos &amp; installers with size/age filters</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/duplicates.webp" alt="Duplicate & Redundant File Finder" loading="lazy" />
+      <br /><sub><b>Duplicate Finder</b> — SHA-256 matching with NTFS hardlink safety &amp; Recycle Bin removal</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/startup.webp" alt="Startup Boot Accelerator" loading="lazy" />
+      <br /><sub><b>Startup Boot Accelerator</b> — Reversible <code>StartupApproved</code> toggles (64/32-bit &amp; Startup folders)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/privacy-shield.webp" alt="Privacy & Footprint Shield" loading="lazy" />
       <br /><sub><b>Privacy & Footprint Shield</b> — Inspect Recent Docs, Jump Lists, Explorer MRU & Clipboard</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/action-terminal.png" alt="Operational Action Terminal" />
+      <img src="docs/screenshots/action-terminal.webp" alt="Operational Action Terminal" loading="lazy" />
       <br /><sub><b>Action Terminal</b> — Live transparent log showing every guarded & skipped item</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/automation.png" alt="Automated Background Maintenance" />
+      <img src="docs/screenshots/automation.webp" alt="Automated Background Maintenance" loading="lazy" />
       <br /><sub><b>Automation</b> — Native Windows Task Scheduler audits & toast notifications</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/user-manual.png" alt="Built-in User Manual" />
-      <br /><sub><b>Built-In User Manual</b> — 13 searchable offline documentation chapters</sub>
-    </td>
   </tr>
   <tr>
-    <td colspan="2" align="center">
-      <img src="docs/screenshots/about.png" alt="About Pilgrim Cleaner & Enterprise Safety Manifesto" width="60%" />
+    <td width="50%" align="center">
+      <img src="docs/screenshots/user-manual.webp" alt="Built-in User Manual" loading="lazy" />
+      <br /><sub><b>Built-In User Manual</b> — 13 searchable offline documentation chapters</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/about.webp" alt="About Pilgrim Cleaner & Enterprise Safety Manifesto" loading="lazy" />
       <br /><sub><b>About Pilgrim</b> — Non-destructive safety manifesto, update check & GPLv3 license</sub>
     </td>
   </tr>
@@ -142,7 +159,8 @@ Most commercial "PC cleaners" ship with ads, telemetry, persistent background se
 | Module | What it does |
 | :--- | :--- |
 | **Dashboard & Storage Health Audit** | Real-time asynchronous scan with a custom vector donut gauge and protected-file guardrail counters. |
-| **Storage Cleaning Modules** | System Temp (`%TEMP%`, `Windows\Temp`), Crash Dumps & WER, non-destructive Browser Caches (Chrome/Edge — excludes cookies, passwords & history), Recycle Bin, Delivery Optimization, Developer Caches (NPM, pnpm, NuGet, Cargo, Pip, Rust), DISM WinSxS Component Store, and rotated **IIS / CBS Server Logs**. |
+| **Storage Cleaning Modules** | System Temp (`%TEMP%`, `Windows\Temp`), Crash Dumps & WER, non-destructive Browser Caches (Chrome, Edge, Brave, Vivaldi & local-only Firefox `cache2\entries` — excludes cookies, passwords & history), Recycle Bin, Delivery Optimization, Developer Caches (NPM, pnpm, NuGet, Cargo, Pip, Rust), DISM WinSxS Component Store, and rotated **IIS / CBS Server Logs**. |
+| **Audit Report Export & Enterprise Policy** | Export non-destructive audit summaries to JSON, formula-safe CSV, or plain text; enforce org settings exclusively via `HKLM\SOFTWARE\Policies\PilgrimSoftware\PilgrimCleaner` and `scripts/rmm/`. |
 | **Space Lens** | Indexes user libraries (Downloads, Documents, Videos, Desktop) with category, size (`>50 MB`–`>500 MB`), and age filters. Deletes via Recycle Bin. |
 | **Duplicate Finder** | Two-tier matching (exact size → 4 KB prefix hash → full SHA-256) with smart `[Original (Keep)]` protection and Recycle Bin removal. |
 | **Application Manager & Residue Hunter** | Lists 64/32-bit Win32 and Appx/MSIX apps, protects system components, supports quiet uninstalls, and scans `%APPDATA%` / `%LOCALAPPDATA%` for leftovers. |
