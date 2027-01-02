@@ -79,8 +79,11 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
 4. Resilient File Handling & Reparse-Point Defense:
    Files currently locked or opened by running applications are gracefully bypassed without halting the audit or cleanup process. All scans and deletions flow through SafeFileOps, refusing user-planted NTFS junctions/symlinks and verifying each file's real handle location before unlinking.
 
-5. Verified In-App Updates:
-   In-app updates download exclusively from official Inectha/Pilgrim-Cleaner GitHub Releases over HTTPS with validated redirects, cross-checking the release API SHA-256 digest against SHA256SUMS.txt before holding a read-locked handle to launch the installer."
+5. Verified In-App Updates & Enterprise Policy:
+   In-app updates download exclusively from official Inectha/Pilgrim-Cleaner GitHub Releases over HTTPS with validated redirects, cross-checking the release API SHA-256 digest against SHA256SUMS.txt before holding a read-locked handle to launch the installer. Organizations can enforce update suppression, profiles, module locks, age floors, and exclusions via HKLM\SOFTWARE\Policies\PilgrimSoftware\PilgrimCleaner (never HKCU).
+
+6. Audit Report Export:
+   After an audit, use 'Export Report' on the Dashboard to save non-destructive summaries in JSON, formula-safe CSV, or plain text."
             },
 
             new HelpArticleModel
@@ -101,8 +104,8 @@ Pilgrim Cleaner stands fundamentally apart from shady third-party utilities thro
 • Windows Crash Dumps & Diagnostic Minidumps:
   Reclaims disk space by purging historical minidumps (Minidump) and Windows Error Reporting (WER ReportQueue/ReportArchive) files while keeping recent diagnostics (>24h safety buffer).
 
-• Browser Caches (Microsoft Edge & Google Chrome):
-  Cleans cached web images, script buffers, and offline media caches (>24h) without deleting saved passwords, cookies, or browser history.
+• Browser Caches (Chrome, Edge, Brave, Vivaldi & Firefox):
+  Cleans cached web images, script buffers, and offline media caches (>24h) strictly under %LOCALAPPDATA% (including Firefox cache2\entries) without touching saved passwords, cookies, or browser history.
 
 • Windows Recycle Bin (Native Shell32 API):
   Safely queries and empties the Recycle Bin across all fixed drives via the official Windows Shell32 API (SHEmptyRecycleBinW).
@@ -358,7 +361,7 @@ Pilgrim Cleaner includes a native console companion binary ('pilgrim.exe') desig
 
 1. CORE CLI COMMANDS:
 • pilgrim audit      [--profile <name>] [--modules <list>] [--all-profiles] [--json]
-• pilgrim clean      [--profile <name>] [--dry-run] [--force] [--detailed-exit-code] [--event-log] [--json]
+• pilgrim clean      [--profile <name>] [--dry-run] [--force] [--min-free-gb <N>] [--timeout <sec>] [--detailed-exit-code] [--event-log] [--json]
 • pilgrim status     [--json]
 • pilgrim modules    [--json]
 • pilgrim duplicates [<path>] [--keep oldest|newest] [--recycle] [--dry-run] [--force] [--json]

@@ -27,7 +27,7 @@ This policy applies to official binaries built and distributed by **Pilgrim Soft
 
 - **Signed Artifacts:** Only official release installers (`PilgrimCleanerSetup.exe`) and first-party release executables built exclusively from tagged commits (`vX.Y.Z`) on GitHub Actions may be submitted for code signing. No third-party binaries or locally compiled developer builds are ever signed.
 - **License & Software Integrity:** Pilgrim Cleaner is 100% open source under **GPL-3.0-or-later** with zero proprietary components, zero malware, zero adware, and zero potentially unwanted programs (PUPs).
-- **Build Provenance & Integrity:** Every release is compiled cleanly in a public GitHub Actions runner (`.github/workflows/build-and-release.yml`), accompanied by `SHA256SUMS.txt` and GitHub **SLSA Build Provenance** attestations (`actions/attest`).
+- **Build Provenance & Integrity:** Every release is compiled cleanly in a public GitHub Actions runner (`.github/workflows/build-and-release.yml`), accompanied by `SHA256SUMS.txt`, a **CycloneDX 1.7 JSON SBOM** (`PilgrimCleaner-v<version>-sbom.cdx.json`), and GitHub **SLSA Build Provenance** attestations (`actions/attest`).
 - **Approvers & Access Control:** Repository administration, release tagging, and code-signing approval roles are restricted to project maintainers protected by mandatory **Multi-Factor Authentication (MFA)** on GitHub (and SignPath once enrolled).
 - **Free Code Signing:** Pending approval by the **SignPath Foundation** open-source program, official Windows releases will be signed via SignPath's Hardware Security Module (HSM) directly from the automated GitHub Actions release pipeline.
 
