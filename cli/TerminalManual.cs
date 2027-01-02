@@ -104,6 +104,7 @@ public static class TerminalManual
         Console.WriteLine("    pilgrim spacelens  [<path>] [--path <dir>] [--min-size-mb <N>] [--json]");
         Console.WriteLine("    pilgrim startup    [--json]");
         Console.WriteLine("    pilgrim drivers    [--check-whql] [--json]");
+        Console.WriteLine("    pilgrim apps       [--no-store] [--json]");
         Console.WriteLine("    pilgrim man        [overview | profiles | duplicates | spacelens | tools | security | automation | exitcodes]");
         Console.WriteLine();
 
@@ -138,6 +139,7 @@ public static class TerminalManual
         Console.WriteLine("    --path <dir>             Target directory for duplicates or spacelens (repeatable)");
         Console.WriteLine("    --min-size-mb <N>        Minimum file size threshold in MB for spacelens (Default: 50)");
         Console.WriteLine("    --check-whql             Query Microsoft Windows Update for WHQL driver updates");
+        Console.WriteLine("    --no-store               Skip AppX/Microsoft Store query in 'pilgrim apps'");
         Console.WriteLine("    --keep <oldest|newest>   Preserve oldest or newest file when finding/recycling duplicates");
         Console.WriteLine("    --recycle                Move redundant duplicate copies to Windows Recycle Bin");
         Console.WriteLine("    --json                   Emit machine-readable JSON to stdout (suppresses banners)");
@@ -266,11 +268,17 @@ public static class TerminalManual
         Console.WriteLine("       When --check-whql is passed, queries the native Microsoft Windows Update API");
         Console.WriteLine("       (WUApiLib) for official certified driver updates.");
         Console.WriteLine();
+        Console.WriteLine("    3. READ-ONLY SOFTWARE INVENTORY (pilgrim apps [--no-store] [--json])");
+        Console.WriteLine("       Enumerates installed Win32 (64-bit/32-bit/HKCU) software and optionally AppX");
+        Console.WriteLine("       Store packages strictly read-only. Never executes uninstallers or HKCU values.");
+        Console.WriteLine("       Pass --no-store on Server Core or fast RMM sweeps (auto-skipped under SYSTEM).");
+        Console.WriteLine();
         Console.WriteLine("    EXAMPLES:");
         Console.WriteLine("      pilgrim startup");
         Console.WriteLine("      pilgrim startup --json");
         Console.WriteLine("      pilgrim drivers");
         Console.WriteLine("      pilgrim drivers --check-whql");
+        Console.WriteLine("      pilgrim apps --no-store --json");
     }
 
     private static void RenderSecurity(bool useColor)
