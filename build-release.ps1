@@ -10,6 +10,7 @@
 #         .\build-release.ps1 -Version 1.2.0
 # Output: dist\PilgrimCleaner\                 published GUI + CLI
 #         dist\PilgrimCleaner-v<ver>-Windows-x64.zip
+#         dist\PilgrimCleaner-CLI-v<ver>-Windows-x64.zip  (WPF-free Server Core CLI)
 #         dist\installer\PilgrimCleanerSetup.exe   (only if Inno Setup 6.3+ is installed)
 
 [CmdletBinding()]
@@ -32,7 +33,9 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
 
 $DistDir = Join-Path $PSScriptRoot "dist"
 $AppDir = Join-Path $DistDir "PilgrimCleaner"
+$CliDir = Join-Path $DistDir "PilgrimCleaner-CLI"
 $ZipFile = Join-Path $DistDir "PilgrimCleaner-v$Version-Windows-x64.zip"
+$CliZipFile = Join-Path $DistDir "PilgrimCleaner-CLI-v$Version-Windows-x64.zip"
 
 Write-Host "Packaging Pilgrim Cleaner v$Version" -ForegroundColor Cyan
 
@@ -40,6 +43,7 @@ if (Test-Path $DistDir) {
     Remove-Item $DistDir -Recurse -Force
 }
 New-Item -Path $AppDir -ItemType Directory -Force | Out-Null
+New-Item -Path $CliDir -ItemType Directory -Force | Out-Null
 
 # 1. Publish GUI and CLI (framework-dependent, sharing one folder)
 foreach ($project in "PilgrimCleaner.csproj", "cli\PilgrimCli.csproj") {
@@ -52,9 +56,37 @@ foreach ($exe in "PilgrimCleaner.exe", "pilgrim.exe") {
     if (-not (Test-Path (Join-Path $AppDir $exe))) { throw "$exe missing from publish output" }
 }
 
-# 2. Portable ZIP
+# 1b. Publish WPF-free Server Core CLI-only portable bundle (.NET 10 base Runtime only)
+Write-Host "Publishing WPF-free Server Core CLI bundle..." -ForegroundColor Gray
+& "$PSScriptRoot\dotnet.cmd" publish (Join-Path $PSScriptRoot "cli\PilgrimCli.csproj") -c Release -r win-x64 --self-contained false "-p:Version=$Version" -o $CliDir --nologo
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish cli\PilgrimCli.csproj (CLI-only) failed" }
+Copy-Item (Join-Path $PSScriptRoot "README.md"), (Join-Path $PSScriptRoot "LICENSE") -Destination $CliDir -Force
+foreach ($required in "pilgrim.exe", "PilgrimCleaner.Core.dll", "System.Diagnostics.EventLog.dll") {
+    if (-not (Test-Path (Join-Path $CliDir $required))) { throw "$required missing from CLI-only publish output" }
+}
+foreach ($required in "System.Diagnostics.EventLog.dll") {
+    if (-not (Test-Path (Join-Path $AppDir $required))) { throw "$required missing from combined publish output" }
+}
+foreach ($forbidden in "PilgrimCleaner.exe", "Wpf.Ui.dll", "PresentationFramework.dll") {
+    if (Test-Path (Join-Path $CliDir $forbidden)) { throw "WPF dependency '$forbidden' leaked into CLI-only bundle!" }
+}
+$cliRuntimeConfig = Join-Path $CliDir "pilgrim.runtimeconfig.json"
+if (-not (Test-Path $cliRuntimeConfig)) { throw "pilgrim.runtimeconfig.json missing from CLI-only publish output" }
+if ((Get-Content $cliRuntimeConfig -Raw) -match 'Microsoft\.WindowsDesktop\.App') {
+    throw "CLI-only pilgrim.runtimeconfig.json must NOT require Microsoft.WindowsDesktop.App!"
+}
+Write-Host "Smoke-testing published CLI binaries..." -ForegroundColor Gray
+foreach ($dir in $CliDir, $AppDir) {
+    $exe = Join-Path $dir "pilgrim.exe"
+    & $exe --version
+    if ($LASTEXITCODE -ne 0) { throw "Published $exe --version failed with exit code $LASTEXITCODE" }
+}
+
+# 2. Portable ZIPs (Full GUI+CLI and Server Core CLI-only)
 Write-Host "Creating $ZipFile..." -ForegroundColor Gray
 Compress-Archive -Path "$AppDir\*" -DestinationPath $ZipFile -CompressionLevel Optimal
+Write-Host "Creating $CliZipFile..." -ForegroundColor Gray
+Compress-Archive -Path "$CliDir\*" -DestinationPath $CliZipFile -CompressionLevel Optimal
 
 # 3. Inno Setup installer (optional locally)
 $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue |

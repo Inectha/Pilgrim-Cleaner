@@ -6,6 +6,7 @@ name: Build & Release Pilgrim Cleaner
 # Builds, tests, attests SLSA provenance, packages Pilgrim Cleaner, and publishes a GitHub Release with:
 #   - PilgrimCleanerSetup.exe                    (Inno Setup installer, machine-wide)
 #   - PilgrimCleaner-vX.Y.Z-Windows-x64.zip      (portable GUI + CLI, no install)
+#   - PilgrimCleaner-CLI-vX.Y.Z-Windows-x64.zip  (WPF-free Server Core CLI, .NET 10 base Runtime)
 #   - PilgrimCleaner-vX.Y.Z-sbom.cdx.json        (CycloneDX 1.7 JSON SBOM)
 #   - SHA256SUMS.txt
 # Updated winget manifests are attached to the workflow run as an artifact ("winget-manifests-X.Y.Z").
@@ -111,13 +112,14 @@ jobs:
           $ver = $env:RELEASE_VERSION
           $setup = 'dist/installer/PilgrimCleanerSetup.exe'
           $zip = "dist/PilgrimCleaner-v$ver-Windows-x64.zip"
+          $cliZip = "dist/PilgrimCleaner-CLI-v$ver-Windows-x64.zip"
           $sbom = "dist/release-assets/PilgrimCleaner-v$ver-sbom.cdx.json"
 
           # Stage release assets for the isolated publish job.
           New-Item -ItemType Directory -Force dist/release-assets | Out-Null
-          Copy-Item $setup, $zip -Destination dist/release-assets/
+          Copy-Item $setup, $zip, $cliZip -Destination dist/release-assets/
 
-          $lines = foreach ($file in $setup, $zip, $sbom) {
+          $lines = foreach ($file in $setup, $zip, $cliZip, $sbom) {
             '{0}  {1}' -f (Get-FileHash $file -Algorithm SHA256).Hash, (Split-Path $file -Leaf)
           }
           Set-Content dist/SHA256SUMS.txt $lines
@@ -145,6 +147,7 @@ jobs:
           subject-path: |
             dist/release-assets/PilgrimCleanerSetup.exe
             dist/release-assets/PilgrimCleaner-v${{ steps.version.outputs.value }}-Windows-x64.zip
+            dist/release-assets/PilgrimCleaner-CLI-v${{ steps.version.outputs.value }}-Windows-x64.zip
             dist/release-assets/PilgrimCleaner-v${{ steps.version.outputs.value }}-sbom.cdx.json
 
       - name: Upload Release Assets Artifact
