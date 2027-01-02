@@ -32,7 +32,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="AUTOMATED BACKGROUND MAINTENANCE" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="AUTOMATED BACKGROUND MAINTENANCE" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Scheduler.TaskInfo.ScheduleDetails, Mode=OneWay}" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding Scheduler.StatusMessage}" FontSize="13.5" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
                     </StackPanel>
@@ -68,7 +68,7 @@
                             <!-- Next Run Time -->
                             <Border Grid.Column="0" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,6,0">
                                 <StackPanel>
-                                    <TextBlock Text="NEXT SCHEDULED RUN" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="NEXT SCHEDULED RUN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                                     <TextBlock Text="{Binding Scheduler.TaskInfo.NextRunTime, Mode=OneWay}" FontSize="14.5" FontWeight="Bold" Foreground="#A8C7FA" Margin="0,4,0,0" />
                                     <TextBlock Text="Exact OS Trigger Time" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
                                 </StackPanel>
@@ -76,7 +76,7 @@
                             <!-- Task Status -->
                             <Border Grid.Column="1" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="3,0,3,0">
                                 <StackPanel>
-                                    <TextBlock Text="TASK STATE" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="TASK STATE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                                     <TextBlock Text="{Binding Scheduler.TaskInfo.Status, Mode=OneWay}" FontSize="14.5" FontWeight="Bold" Foreground="#81C995" Margin="0,4,0,0" />
                                     <TextBlock Text="Windows Task Engine" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
                                 </StackPanel>
@@ -84,7 +84,7 @@
                             <!-- Last Run Time -->
                             <Border Grid.Column="2" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="3,0,3,0">
                                 <StackPanel>
-                                    <TextBlock Text="LAST EXECUTION" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="LAST EXECUTION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                                     <TextBlock Text="{Binding Scheduler.TaskInfo.LastRunTime, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                                     <TextBlock Text="{Binding Scheduler.TaskInfo.LastResult, StringFormat='Result Code: {0}'}" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
                                 </StackPanel>
@@ -92,7 +92,7 @@
                             <!-- OS Task Path -->
                             <Border Grid.Column="3" Background="#070C15" BorderBrush="#B8182B49" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="6,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="OS TASK NAME" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                    <TextBlock Text="OS TASK NAME" FontSize="11" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                                     <TextBlock Text="{Binding Scheduler.TaskInfo.TaskPath, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                                     <TextBlock Text="Arguments: --silent-audit" FontSize="11.5" Foreground="#38BDF8" Margin="0,2,0,0" />
                                 </StackPanel>
@@ -131,7 +131,7 @@
 
                             <!-- Frequency Selection -->
                             <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                <TextBlock Text="Frequency" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                                <TextBlock Text="Frequency" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,0,6" />
                                 <ComboBox SelectedValuePath="Content" SelectedValue="{Binding Scheduler.SelectedFrequency, Mode=TwoWay}"
                                           Background="#091322" Foreground="#FFFFFF" BorderBrush="#1C2F46" Padding="10,6">
                                     <ComboBoxItem Content="Weekly" IsSelected="True" />
@@ -141,7 +141,7 @@
 
                             <!-- Day of Week Selection -->
                             <StackPanel Grid.Column="1" Margin="5,0,5,0">
-                                <TextBlock Text="Day of Week" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                                <TextBlock Text="Day of Week" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,0,6" />
                                 <ComboBox SelectedValuePath="Content" SelectedValue="{Binding Scheduler.SelectedDay, Mode=TwoWay}"
                                           Background="#091322" Foreground="#FFFFFF" BorderBrush="#1C2F46" Padding="10,6">
                                     <ComboBoxItem Content="Sunday" IsSelected="True" />
@@ -156,7 +156,7 @@
 
                             <!-- Time of Day Selection -->
                             <StackPanel Grid.Column="2" Margin="10,0,0,0">
-                                <TextBlock Text="Execution Time" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,6" />
+                                <TextBlock Text="Execution Time" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,0,6" />
                                 <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding Scheduler.SelectedTime, Mode=TwoWay}"
                                           Background="#091322" Foreground="#FFFFFF" BorderBrush="#1C2F46" Padding="10,6">
                                     <ComboBoxItem Content="02:00 AM (Overnight - Recommended)" Tag="02:00" IsSelected="True" />
@@ -175,7 +175,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Notification Storage Threshold" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,4" />
+                                <TextBlock Text="Notification Storage Threshold" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,0,4" />
                                 <TextBlock Text="Only dispatch a Windows 11 Toast notification when recoverable storage exceeds 1.0 GB." FontSize="12.5" Foreground="#94A3B8" />
                             </StackPanel>
                             <Button Grid.Column="1" Style="{StaticResource PilgrimPrimaryButtonStyle}"

@@ -22,6 +22,26 @@
     <SolidColorBrush x:Key="BrushPilgrimSurface" Color="{StaticResource ColorPilgrimSurface}" />
     <SolidColorBrush x:Key="BrushPilgrimBorder" Color="{StaticResource ColorPilgrimBorder}" />
 
+    <!-- WCAG AA Accessible Text Tokens (>= 4.5:1 contrast on dark Acrylic cards) -->
+    <SolidColorBrush x:Key="BrushTextPrimary" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="BrushTextSecondary" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="BrushTextMuted" Color="#94A3B8" />
+
+    <!-- Keyboard Focus Ring (Cobalt / Ice Blue) -->
+    <Style x:Key="PilgrimFocusVisualStyle">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="-2"
+                            BorderBrush="#A8C7FA"
+                            BorderThickness="2"
+                            CornerRadius="10"
+                            SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Radiant Cobalt Brand Gradients -->
     <LinearGradientBrush x:Key="BrushPilgrimGradient" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#0B57D0" Offset="0.0" />
@@ -65,6 +85,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="#6BD3E3FD" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource PilgrimFocusVisualStyle}" />
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Setter Property="Template">
             <Setter.Value>
@@ -126,6 +147,7 @@
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource PilgrimFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -141,6 +163,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="border" Property="Background" Value="#D91E355A" />
                             <Setter TargetName="border" Property="BorderBrush" Value="#804C8DF6" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="border" Property="BorderBrush" Value="#D3E3FD" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="border" Property="Background" Value="#CC122038" />
@@ -161,6 +186,7 @@
         <Setter Property="Height" Value="44" />
         <Setter Property="Margin" Value="0,2,0,2" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource PilgrimFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">

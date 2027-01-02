@@ -37,7 +37,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="PRIVACY INTEGRITY STATUS" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="PRIVACY INTEGRITY STATUS" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Privacy.StatusMessage}" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" Background="#122538" CornerRadius="8" Padding="12,6" VerticalAlignment="Center">
@@ -91,7 +91,7 @@
                                 <Border Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}"
                                         Background="#060C14" BorderBrush="#182A3E" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,10,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="DISCOVERED PRIVACY TRACES &amp; ARTIFACTS" FontSize="11.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,8" />
+                                        <TextBlock Text="DISCOVERED PRIVACY TRACES &amp; ARTIFACTS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,0,8" />
                                         <ItemsControl ItemsSource="{Binding DiscoveredTraces}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -106,7 +106,7 @@
                                                             <ui:SymbolIcon Grid.Column="0" Symbol="DocumentBulletList16" FontSize="14" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding FileName}" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Text="{Binding FilePath}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                                                <TextBlock Text="{Binding FilePath}" FontSize="11" Foreground="{StaticResource BrushTextMuted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="2" Text="{Binding FormattedTime}" FontSize="12" Foreground="#94A3B8" Margin="12,0" VerticalAlignment="Center" />
                                                             <Border Grid.Column="3" Background="#11243A" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">

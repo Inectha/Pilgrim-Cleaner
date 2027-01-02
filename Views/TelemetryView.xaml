@@ -32,7 +32,7 @@
                 <!-- CPU -->
                 <Border Grid.Column="0" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,6,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="PROCESSOR (CPU)" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="PROCESSOR (CPU)" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.CpuUsagePercent, Mode=OneWay, StringFormat='{}{0:N1}%'}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,2,0,0" />
                         <ProgressBar Value="{Binding Telemetry.Telemetry.CpuUsagePercent, Mode=OneWay}" Height="5" Foreground="{StaticResource BrushPilgrimCyan}" Background="#18273A" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.CpuName, Mode=OneWay}" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
@@ -43,7 +43,7 @@
                 <!-- RAM -->
                 <Border Grid.Column="1" Style="{StaticResource PilgrimCardStyle}" Margin="3,0,3,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="MEMORY (RAM)" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="MEMORY (RAM)" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.RamUsagePercent, Mode=OneWay, StringFormat='{}{0}%'}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimEmerald}" Margin="0,2,0,0" />
                         <ProgressBar Value="{Binding Telemetry.Telemetry.RamUsagePercent, Mode=OneWay}" Height="5" Foreground="{StaticResource BrushPilgrimEmerald}" Background="#18273A" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.FormattedRamUsed, Mode=OneWay, StringFormat='{}In Use: {0}'}" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,6,0,0" />
@@ -54,7 +54,7 @@
                 <!-- GPU -->
                 <Border Grid.Column="2" Style="{StaticResource PilgrimCardStyle}" Margin="3,0,3,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="GRAPHICS (GPU)" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="GRAPHICS (GPU)" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.GpuName, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.FormattedGpuVram, Mode=OneWay}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.GpuDriverVersion, Mode=OneWay}" FontSize="11.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
@@ -64,11 +64,11 @@
                 <!-- OS & Uptime -->
                 <Border Grid.Column="3" Style="{StaticResource PilgrimCardStyle}" Margin="6,0,0,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="OS &amp; SYSTEM UPTIME" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="OS &amp; SYSTEM UPTIME" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.SystemUptimeText, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="#F59E0B" Margin="0,2,0,0" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.OsVersionText, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding Telemetry.Telemetry.CpuArchitecture, Mode=OneWay}" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0" />
-                        <TextBlock Text="{Binding Telemetry.Telemetry.MachineName, Mode=OneWay, StringFormat='{}Host: {0}'}" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Telemetry.Telemetry.MachineName, Mode=OneWay, StringFormat='{}Host: {0}'}" FontSize="11.5" Foreground="{StaticResource BrushTextMuted}" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -99,7 +99,7 @@
                                                     <TextBlock Text="{Binding DriveLetter}" FontWeight="Bold" FontSize="14.5" Foreground="#FFFFFF" Margin="0,0,6,0" />
                                                     <TextBlock Text="{Binding VolumeLabel, StringFormat='({0})'}" FontSize="13.5" Foreground="#94A3B8" />
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding FileSystem, StringFormat='{}File System: {0}'}" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding FileSystem, StringFormat='{}File System: {0}'}" FontSize="12" Foreground="{StaticResource BrushTextMuted}" Margin="0,2,0,0" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="14,0,20,0">
                                                 <Grid Margin="0,0,0,4">
@@ -135,7 +135,7 @@
                             <ui:SymbolIcon Symbol="BatteryCharge24" FontSize="20" Foreground="{StaticResource BrushPilgrimEmerald}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="POWER SOURCE &amp; BATTERY STATUS" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="POWER SOURCE &amp; BATTERY STATUS" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                             <TextBlock Text="{Binding Telemetry.Telemetry.BatteryStatus}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,2,0,0" />
                             <TextBlock Text="{Binding Telemetry.Telemetry.BatteryHealthVerdict}" FontSize="13" Foreground="{StaticResource BrushPilgrimEmerald}" Margin="0,2,0,0" />
                         </StackPanel>

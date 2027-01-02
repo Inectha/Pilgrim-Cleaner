@@ -46,28 +46,28 @@
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="DUPLICATE GROUPS" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="DUPLICATE GROUPS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Duplicates.TotalDuplicateGroups, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                         <TextBlock Text="Identical clusters" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource PilgrimCardStyle}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="REDUNDANT COPIES" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="REDUNDANT COPIES" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Duplicates.TotalRedundantFiles, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
                         <TextBlock Text="Files taking excess space" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource PilgrimCardStyle}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="WASTED STORAGE" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="WASTED STORAGE" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Duplicates.WastedVolumeText, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimEmerald}" Margin="0,4,0,0" />
                         <TextBlock Text="Recoverable disk space" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="3" Style="{StaticResource PilgrimCardStyle}" Margin="8,0,0,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="PURGE ACTION" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="PURGE ACTION" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <Button Style="{StaticResource PilgrimPrimaryButtonStyle}"
                                 Command="{Binding Duplicates.DeleteSelectedCopiesCommand}"
                                 Background="#991B1B"
@@ -124,7 +124,7 @@
                                                         <TextBlock Text="Redundant Copy" FontSize="11" Foreground="#38BDF8" />
                                                     </Border>
                                                     <TextBlock Grid.Column="3" Text="{Binding FormattedSize}" FontSize="12" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,12,0" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding FormattedDate}" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding FormattedDate}" FontSize="12" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

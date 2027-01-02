@@ -50,7 +50,7 @@
                                        FontSize="13.5"
                                        Margin="0,2"
                                        LineHeight="18">
-                                <Run Text="[" Foreground="#475569" /><Run Text="{Binding FormattedTimestamp, Mode=OneWay}" Foreground="#64748B" /><Run Text="]" Foreground="#475569" />
+                                <Run Text="[" Foreground="{StaticResource BrushTextMuted}" /><Run Text="{Binding FormattedTimestamp, Mode=OneWay}" Foreground="{StaticResource BrushTextMuted}" /><Run Text="]" Foreground="{StaticResource BrushTextMuted}" />
                                 <Run Text=" " />
                                 <Run Text="{Binding Tag, Mode=OneWay}" FontWeight="Bold" Foreground="{Binding AccentColor, Mode=OneWay}" />
                                 <Run Text=" " />

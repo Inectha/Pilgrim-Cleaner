@@ -171,7 +171,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="FILES AUDITED" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="FILES AUDITED" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                             <TextBlock Text="{Binding TotalFilesAnalyzed, StringFormat='{}{0:N0}'}"
                                        FontSize="28"
                                        FontWeight="Bold"
@@ -193,7 +193,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="STORAGE RECOVERED" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="STORAGE RECOVERED" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                             <TextBlock Text="{Binding FormattedLifetimeRecovered}"
                                        FontSize="28"
                                        FontWeight="Bold"
@@ -215,7 +215,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="STORAGE HYGIENE" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="STORAGE HYGIENE" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                             <TextBlock Text="{Binding CleanlinessScore, StringFormat='{}{0}%'}"
                                        FontSize="28"
                                        FontWeight="Bold"
@@ -245,7 +245,7 @@
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="PROTECTED STORAGE &amp; GUARDRAILS" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="PROTECTED STORAGE &amp; GUARDRAILS" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                             <Border Background="#B8182B49" CornerRadius="4" Padding="6,1" Margin="10,0,0,0">
                                 <TextBlock Text="{Binding TotalSkippedFiles, StringFormat='{}{0:N0} Files Preserved'}" FontSize="12" FontWeight="Bold" Foreground="#A8C7FA" />
                             </Border>
@@ -277,7 +277,7 @@
             <!-- QUICK MODULE STATUS STRIP -->
             <Border Grid.Row="3" Style="{StaticResource PilgrimCardStyle}">
                 <StackPanel Orientation="Vertical">
-                    <TextBlock Text="MODULE STORAGE BREAKDOWN" FontSize="13.5" FontWeight="Bold" Foreground="#64748B" Margin="0,0,0,14" />
+                    <TextBlock Text="MODULE STORAGE BREAKDOWN" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,0,14" />
                     <ItemsControl ItemsSource="{Binding Modules}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

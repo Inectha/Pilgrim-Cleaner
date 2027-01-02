@@ -47,28 +47,28 @@
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="LARGE FILES" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="LARGE FILES" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding SpaceLens.TotalFilesFound, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                         <TextBlock Text="Over 50 MB threshold" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource PilgrimCardStyle}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="TOTAL VOLUME" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="TOTAL VOLUME" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding SpaceLens.TotalVolumeText, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
                         <TextBlock Text="Cataloged in libraries" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource PilgrimCardStyle}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="SELECTED TARGETS" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="SELECTED TARGETS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding SpaceLens.SelectedFilesCount, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding SpaceLens.SelectedVolumeText, Mode=OneWay, StringFormat='{}Volume: {0}'}" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="3" Style="{StaticResource PilgrimCardStyle}" Margin="8,0,0,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="RECYCLE BIN ACTION" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="RECYCLE BIN ACTION" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <Button Style="{StaticResource PilgrimPrimaryButtonStyle}"
                                 Command="{Binding SpaceLens.DeleteSelectedToRecycleBinCommand}"
                                 Background="#991B1B"
@@ -93,18 +93,18 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,6,0" VerticalAlignment="Center" />
                         <TextBox Grid.Column="1" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="13.5" CaretBrush="#A8C7FA"
                                  Text="{Binding SpaceLens.SearchQuery, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                    <TextBlock Text="Size: " FontSize="13" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Size: " FontSize="13" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <RadioButton Content="All Sizes" Style="{StaticResource PilgrimNavButtonStyle}" IsChecked="{Binding SpaceLens.SelectedSizeFilter, Converter={StaticResource StringToBool}, ConverterParameter='All Sizes'}" Margin="0,0,4,0" Padding="8,4" FontSize="12.5" />
                     <RadioButton Content="Huge (&gt; 2 GB)" Style="{StaticResource PilgrimNavButtonStyle}" IsChecked="{Binding SpaceLens.SelectedSizeFilter, Converter={StaticResource StringToBool}, ConverterParameter='Huge (&gt; 2 GB)'}" Margin="0,0,4,0" Padding="8,4" FontSize="12.5" />
                     <RadioButton Content="Very Large" Style="{StaticResource PilgrimNavButtonStyle}" IsChecked="{Binding SpaceLens.SelectedSizeFilter, Converter={StaticResource StringToBool}, ConverterParameter='Very Large (500 MB - 2 GB)'}" Margin="0,0,12,0" Padding="8,4" FontSize="12.5" />
 
-                    <TextBlock Text="Age: " FontSize="13" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Age: " FontSize="13" Foreground="{StaticResource BrushTextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <RadioButton Content="All Ages" Style="{StaticResource PilgrimNavButtonStyle}" IsChecked="{Binding SpaceLens.SelectedAgeFilter, Converter={StaticResource StringToBool}, ConverterParameter='All Ages'}" Margin="0,0,4,0" Padding="8,4" FontSize="12.5" />
                     <RadioButton Content="Ancient (&gt; 1 Yr)" Style="{StaticResource PilgrimNavButtonStyle}" IsChecked="{Binding SpaceLens.SelectedAgeFilter, Converter={StaticResource StringToBool}, ConverterParameter='Ancient (&gt; 1 Year)'}" Margin="0,0,4,0" Padding="8,4" FontSize="12.5" />
                     <RadioButton Content="Old (&gt; 6 Mo)" Style="{StaticResource PilgrimNavButtonStyle}" IsChecked="{Binding SpaceLens.SelectedAgeFilter, Converter={StaticResource StringToBool}, ConverterParameter='Old (6 - 12 Months)'}" Padding="8,4" FontSize="12.5" />
@@ -132,7 +132,7 @@
                                 </Border>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,12,0">
                                     <TextBlock Text="{Binding FileName}" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="500" />
-                                    <TextBlock Text="{Binding DirectoryName}" FontSize="12" Foreground="#64748B" TextTrimming="CharacterEllipsis" MaxWidth="500" />
+                                    <TextBlock Text="{Binding DirectoryName}" FontSize="12" Foreground="{StaticResource BrushTextMuted}" TextTrimming="CharacterEllipsis" MaxWidth="500" />
                                 </StackPanel>
                                 <Border Grid.Column="3" Background="#B8182B49" CornerRadius="4" Padding="6,2" Margin="0,0,12,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding AgeCategory}" FontSize="12" Foreground="#94A3B8" />

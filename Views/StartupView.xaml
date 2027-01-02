@@ -34,21 +34,21 @@
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Style="{StaticResource PilgrimCardStyle}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="TOTAL STARTUP APPS" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="TOTAL STARTUP APPS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Startup.TotalCount, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
                         <TextBlock Text="Registered boot entries" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource PilgrimCardStyle}" Margin="4,0,4,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="ACTIVE AT BOOT" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="ACTIVE AT BOOT" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Startup.EnabledCount, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource BrushPilgrimCyan}" Margin="0,4,0,0" />
                         <TextBlock Text="Programs auto-launching" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource PilgrimCardStyle}" Margin="8,0,0,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="HIGH BOOT IMPACT" FontSize="12" FontWeight="Bold" Foreground="#64748B" />
+                        <TextBlock Text="HIGH BOOT IMPACT" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BrushTextMuted}" />
                         <TextBlock Text="{Binding Startup.HighImpactCount, Mode=OneWay}" FontSize="24" FontWeight="Bold" Foreground="#FF4D4D" Margin="0,4,0,0" />
                         <TextBlock Text="Heavy CPU/disk delays" FontSize="12.5" Foreground="#94A3B8" />
                     </StackPanel>
@@ -68,7 +68,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="{StaticResource BrushTextMuted}" Margin="0,0,6,0" VerticalAlignment="Center" />
                         <TextBox Grid.Column="1" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="13.5" CaretBrush="#A8C7FA"
                                  Text="{Binding Startup.SearchQuery, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" />
                     </Grid>
@@ -101,7 +101,7 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,12,0">
                                     <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" MaxWidth="500" />
                                     <TextBlock Text="{Binding Publisher}" FontSize="12.5" Foreground="#94A3B8" Margin="0,2,0,0" />
-                                    <TextBlock Text="{Binding Command}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" MaxWidth="500" />
+                                    <TextBlock Text="{Binding Command}" FontSize="11" Foreground="{StaticResource BrushTextMuted}" TextTrimming="CharacterEllipsis" MaxWidth="500" />
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="#122336" CornerRadius="4" Padding="6,2" Margin="0,0,12,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding SourceType}" FontSize="11.5" Foreground="#7DD3FC" />
