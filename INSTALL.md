@@ -46,10 +46,24 @@ Add `/TASKS="desktopicon,addtopath"` to choose the optional tasks explicitly, an
 2. Extract it to a folder that standard users cannot write to if you will run it elevated (e.g. `C:\Tools\PilgrimCleaner` with default ACLs is **not** suitable; `C:\Program Files\...` is).
 3. Run `PilgrimCleaner.exe` for the desktop UI, or `.\pilgrim.exe man` for the CLI manual.
 
-Every release includes `SHA256SUMS.txt` and GitHub **SLSA Build Provenance** attestations for integrity verification:
+Every release includes `SHA256SUMS.txt`, a **CycloneDX 1.7 JSON SBOM** (`PilgrimCleaner-v<version>-sbom.cdx.json`), and GitHub **SLSA Build Provenance** attestations for integrity verification:
 ```powershell
 Get-FileHash .\PilgrimCleanerSetup.exe -Algorithm SHA256
 ```
+
+---
+
+## Enterprise Policy (`HKLM`) & RMM Automation
+
+Pilgrim Cleaner reads optional machine-wide policy settings exclusively from **`HKLM\SOFTWARE\Policies\PilgrimSoftware\PilgrimCleaner`** (never `HKCU`):
+
+- `DisableUpdateCheck` (`REG_DWORD`: `1` disables startup GitHub Releases checks)
+- `EnforcedProfile` (`REG_SZ`: `workstation`, `server-safe`, or `rds` — overrides CLI `--profile`)
+- `DisabledModules` (`REG_SZ` / `REG_MULTI_SZ`: module IDs locked off)
+- `MinAgeHours` (`REG_DWORD`: minimum age safety buffer floor in hours)
+- `ExcludedPaths` (`REG_MULTI_SZ` / `REG_SZ`: rooted paths or segment names merged with `%ProgramData%\PilgrimCleaner\exclusions.txt`)
+
+Reference automation scripts for **Microsoft Intune** (Proactive Remediations), **NinjaOne**, and **Datto RMM** are included under [`scripts/rmm/`](scripts/rmm/README.md). All JSON object outputs carry `"schemaVersion": 1`.
 
 ---
 

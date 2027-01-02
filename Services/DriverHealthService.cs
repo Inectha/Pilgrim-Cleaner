@@ -314,7 +314,7 @@ exit 1
         }
     }
 
-    private static bool MatchesDriver(DriverItemModel driver, DriverUpdateModel update)
+    internal static bool MatchesDriver(DriverItemModel driver, DriverUpdateModel update)
     {
         if (string.IsNullOrWhiteSpace(driver.DeviceName)) return false;
 
@@ -331,7 +331,8 @@ exit 1
         if (devName.Contains("voice clarity") && (title.Contains("voice clarity") || model.Contains("voice clarity")))
             return true;
 
-        if (devName.Contains("audioprocessingobject") || (title.Contains("audioprocessingobject") && driver.Category == DriverCategory.Audio))
+        if ((devName.Contains("audioprocessingobject") || driver.Category == DriverCategory.Audio) &&
+            (title.Contains("audioprocessingobject") || model.Contains("audioprocessingobject")))
             return true;
 
         return false;

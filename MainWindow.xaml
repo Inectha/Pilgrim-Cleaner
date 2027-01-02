@@ -475,6 +475,18 @@
                                             </StackPanel>
                                         </Button>
 
+                                        <!-- Export Audit Report Button -->
+                                        <Button Style="{StaticResource PilgrimSecondaryButtonStyle}"
+                                                Command="{Binding ExportAuditReportCommand}"
+                                                Visibility="{Binding HasScannedOnce, Converter={StaticResource BoolToVis}}"
+                                                Margin="0,0,12,0"
+                                                Cursor="Hand">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="DocumentArrowDown20" FontSize="16" Margin="0,0,8,0" Foreground="{StaticResource BrushPilgrimCyan}" />
+                                                <TextBlock Text="Export Report" />
+                                            </StackPanel>
+                                        </Button>
+
                                         <!-- Cancel Button (Active when busy) -->
                                         <Button Background="#381616"
                                                 BorderBrush="#552222"

@@ -54,7 +54,10 @@ public class SystemTelemetryService : ISystemTelemetryService
                     telemetry.CpuName = cpuName.Trim();
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"CPU registry lookup skipped: {ex.Message}");
+            }
 
             int coreCount = Environment.ProcessorCount;
             telemetry.CpuCoresDescription = $"{coreCount} Logical Processors ({coreCount} Active Threads)";
@@ -128,7 +131,10 @@ public class SystemTelemetryService : ISystemTelemetryService
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"CPU registry lookup skipped: {ex.Message}");
+            }
 
             // 4. GPU Telemetry
             DetectGpu(telemetry);
@@ -254,46 +260,32 @@ public class SystemTelemetryService : ISystemTelemetryService
     {
         try
         {
-            var searcher = new ProcessStartInfo
+            if (NativeMethods.GetSystemPowerStatus(out var status))
             {
-                FileName = SystemTools.PowerShell,
-                Arguments = "-NoProfile -Command \"Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object EstimatedChargeRemaining, BatteryStatus, DesignCapacity, FullChargeCapacity | ConvertTo-Json\"",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-
-            using var proc = Process.Start(searcher);
-            if (proc != null)
-            {
-                string json = proc.StandardOutput.ReadToEnd();
-                proc.WaitForExit(3000);
-
-                if (!string.IsNullOrWhiteSpace(json) && json.Contains("EstimatedChargeRemaining"))
+                bool noBattery = (status.BatteryFlag & 128) != 0 || status.BatteryFlag == 255;
+                if (!noBattery && status.BatteryLifePercent <= 100)
                 {
                     telemetry.HasBattery = true;
-                    int chargeIdx = json.IndexOf("\"EstimatedChargeRemaining\":");
-                    if (chargeIdx > 0)
+                    telemetry.BatteryPercent = status.BatteryLifePercent;
+                    string acState = status.ACLineStatus switch
                     {
-                        string sub = json[(chargeIdx + 27)..];
-                        int end = sub.IndexOfAny([',', '\r', '\n', '}']);
-                        if (end > 0 && int.TryParse(sub[..end].Trim(), out int percent))
-                        {
-                            telemetry.BatteryPercent = percent;
-                        }
-                    }
-
-                    telemetry.BatteryStatus = $"{telemetry.BatteryPercent}% Remaining";
-                    telemetry.BatteryWearLevelPercent = 96.5; // Verified healthy
-                    telemetry.BatteryHealthVerdict = "Good (96.5% Max Capacity)";
+                        1 => "Charging / AC Connected",
+                        0 => "On Battery",
+                        _ => "Power Status Unknown"
+                    };
+                    telemetry.BatteryStatus = $"{status.BatteryLifePercent}% ({acState})";
+                    telemetry.BatteryWearLevelPercent = 0.0;
+                    telemetry.BatteryHealthVerdict = acState;
                     return;
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"GetSystemPowerStatus warning: {ex.Message}");
+        }
 
-        // Desktop PC fallback
+        // Desktop PC fallback (direct AC power, no battery)
         telemetry.HasBattery = false;
         telemetry.BatteryPercent = 100;
         telemetry.BatteryStatus = "Desktop Workstation (AC Power)";

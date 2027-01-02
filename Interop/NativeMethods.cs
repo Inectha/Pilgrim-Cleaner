@@ -73,6 +73,21 @@ public static class NativeMethods
         out System.Runtime.InteropServices.ComTypes.FILETIME lpKernelTime,
         out System.Runtime.InteropServices.ComTypes.FILETIME lpUserTime);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SYSTEM_POWER_STATUS
+    {
+        public byte ACLineStatus;          // 0 = Offline, 1 = Online, 255 = Unknown
+        public byte BatteryFlag;           // 128 = No system battery, 255 = Unknown
+        public byte BatteryLifePercent;    // 0..100, 255 = Unknown
+        public byte SystemStatusFlag;
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS lpSystemPowerStatus);
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     public struct SHFILEOPSTRUCT
     {

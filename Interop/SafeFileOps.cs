@@ -83,6 +83,28 @@ public static class SafeFileOps
         public uint FileAttributes;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BY_HANDLE_FILE_INFORMATION
+    {
+        public uint dwFileAttributes;
+        public uint ftCreationTimeLow;
+        public uint ftCreationTimeHigh;
+        public uint ftLastAccessTimeLow;
+        public uint ftLastAccessTimeHigh;
+        public uint ftLastWriteTimeLow;
+        public uint ftLastWriteTimeHigh;
+        public uint dwVolumeSerialNumber;
+        public uint nFileSizeHigh;
+        public uint nFileSizeLow;
+        public uint nNumberOfLinks;
+        public uint nFileIndexHigh;
+        public uint nFileIndexLow;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandle(SafeFileHandle hFile, out BY_HANDLE_FILE_INFORMATION lpFileInformation);
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(
         string lpFileName, uint dwDesiredAccess, uint dwShareMode, IntPtr lpSecurityAttributes,
@@ -480,6 +502,34 @@ public static class SafeFileOps
         }
     }
 
+    /// <summary>
+    /// Reads the NTFS/ReFS (VolumeSerialNumber, FileIndex) identity for a file without following
+    /// a final reparse point. Two hardlinks or SUBST aliases to the same underlying file share
+    /// the exact same tuple, preventing duplicate-finder data loss.
+    /// </summary>
+    public static bool TryGetFileIdentity(string fullPath, out uint volumeSerial, out ulong fileIndex)
+    {
+        volumeSerial = 0;
+        fileIndex = 0;
+        if (string.IsNullOrWhiteSpace(fullPath)) return false;
+
+        try
+        {
+            using var handle = CreateFileW(ToExtendedPath(fullPath), FILE_READ_ATTRIBUTES,
+                FILE_SHARE_READ_WRITE_DELETE, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+            if (handle.IsInvalid) return false;
+            if (!GetFileInformationByHandle(handle, out var info)) return false;
+
+            volumeSerial = info.dwVolumeSerialNumber;
+            fileIndex = ((ulong)info.nFileIndexHigh << 32) | info.nFileIndexLow;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool AllComponentsTrusted(string fullPath, out string? reason)
     {
         reason = null;
@@ -506,7 +556,7 @@ public static class SafeFileOps
         return true;
     }
 
-    private static bool IsOwnedByPrivilegedAccount(string path)
+    public static bool IsOwnedByPrivilegedAccount(string path)
     {
         // Open the reparse point itself (not its target) to read who created it.
         using var handle = CreateFileW(ToExtendedPath(path), READ_CONTROL, FILE_SHARE_READ_WRITE_DELETE, IntPtr.Zero,

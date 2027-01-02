@@ -96,6 +96,13 @@ public class Program
         await RunTest("Sysadmin CLI: Locale, Exclude Validation, JSON & Dry-Run", TestCliRing1Contracts);
         await RunTest("Static Guardrail: No Forbidden File/Process APIs in Core", TestStaticSafetyGuardrails);
         await RunTest("Docs Guardrail: Help Targets & CLI Manual Consistency", TestDocumentationConsistency);
+        await RunTest("Enterprise Policy: HKLM Parsing & CLI Precedence", TestEnterprisePolicyParsingAndPrecedence);
+        await RunTest("Exclusion Policy: Path-Boundary Matching & Junction Refusal", TestExclusionPolicyBoundaryMatching);
+        await RunTest("Browser Cache: Multi-Browser & Firefox Local-Only Safety", TestBrowserCacheMultiBrowserAndFirefoxSafety);
+        await RunTest("Duplicates: NTFS Hardlink Deduplication & Recycle Guard", TestDuplicatesHardlinkDeduplication);
+        await RunTest("Audit Export: JSON/CSV Formula-Safety & Junction Refusal", TestAuditReportExporterSafety);
+        await RunTest("Driver & Scheduler: Audio Match Fix & Locale-Free XML Parse", TestDriverAudioMatchingAndSchedulerXml);
+        await RunTest("Sysadmin CLI Ring 2: Schema, Flags, Root Guard & RMM Scripts", TestCliRing2ContractsAndRmmScripts);
 
         Console.WriteLine();
         Console.WriteLine("---------------------------------------------------------------");
@@ -1705,12 +1712,321 @@ public class Program
         }
 
         string manualSource = File.ReadAllText(Path.Combine(repoRoot, "cli", "TerminalManual.cs"));
-        foreach (string required in new[] { "audit", "clean", "status", "modules", "duplicates", "spacelens", "startup", "drivers", "--detailed-exit-code", "--min-size-mb", "--check-whql" })
+        foreach (string required in new[] { "audit", "clean", "status", "modules", "duplicates", "spacelens", "startup", "drivers", "--detailed-exit-code", "--min-size-mb", "--check-whql", "--timeout", "--min-free-gb", "schemaVersion" })
         {
             Assert(manualSource.Contains(required, StringComparison.OrdinalIgnoreCase),
                 $"TerminalManual.cs is missing required documentation entry '{required}'.");
         }
         return Task.CompletedTask;
+    }
+
+    private static Task TestEnterprisePolicyParsingAndPrecedence()
+    {
+        var values = new Dictionary<string, object?>
+        {
+            ["DisableUpdateCheck"] = 1,
+            ["EnforcedProfile"] = "server-safe",
+            ["DisabledModules"] = "recycle_bin, browser_cache",
+            ["MinAgeHours"] = 48,
+            ["ExcludedPaths"] = new[] { @"C:\KeepDir", "backups" }
+        };
+
+        var policy = EnterprisePolicyService.ParseValues(values);
+        Assert(policy.PolicyEnforced, "Policy must be marked enforced when values are set.");
+        Assert(policy.DisableUpdateCheck, "DisableUpdateCheck=1 must parse true.");
+        Assert(policy.EnforcedProfile == CleanupProfile.ServerSafe, "EnforcedProfile should parse server-safe.");
+        Assert(policy.DisabledModules.Contains("recycle_bin") && policy.DisabledModules.Contains("browser_cache"),
+            "DisabledModules must include both configured module IDs.");
+        Assert(policy.MinAgeHoursFloor == 48.0, "MinAgeHoursFloor should be 48.");
+        Assert(policy.ExcludedPaths.Count == 2, "ExcludedPaths should retain both entries.");
+
+        // CLI precedence: HKLM policy must override --profile, raise --min-age floor, lock DisabledModules off,
+        // and refuse widening EnforcedProfile via --modules or --include-dism.
+        Assert(LuminaCleaner.Cli.Program.TryParseArguments(
+            ["audit", "--profile", "workstation", "--min-age", "12", "--include-dism", "--modules", "system_temp,recycle_bin,browser_cache"],
+            out var cliOpts, out _), "CLI parse should succeed.");
+
+        var engOpts = LuminaCleaner.Cli.Program.BuildEngineOptions(cliOpts, policy);
+        Assert(engOpts.Profile == CleanupProfile.ServerSafe, "HKLM EnforcedProfile must override CLI --profile.");
+        Assert(engOpts.AgeSafetyBuffer.TotalHours == 48.0, "HKLM MinAgeHours floor must raise CLI --min-age.");
+        Assert(engOpts.ExcludedPaths.Contains(@"C:\KeepDir"), "HKLM ExcludedPaths must be merged into EngineOptions.");
+
+        var engine = new EngineService();
+        Assert(LuminaCleaner.Cli.Program.ConfigureModules(engine, cliOpts, engOpts, out string? modErr, policy),
+            $"ConfigureModules failed: {modErr}");
+        Assert(!engine.Modules.Single(m => m.Id == "recycle_bin").IsEnabled,
+            "HKLM DisabledModules must force recycle_bin off even if passed via --modules.");
+        Assert(!engine.Modules.Single(m => m.Id == "browser_cache").IsEnabled,
+            "HKLM EnforcedProfile=ServerSafe must block browser_cache even if passed via --modules.");
+        Assert(!engine.Modules.Single(m => m.Id == "dism_component_store").IsEnabled,
+            "HKLM EnforcedProfile=ServerSafe must block --include-dism.");
+        Assert(engine.Modules.Single(m => m.Id == "system_temp").IsEnabled,
+            "Non-disabled module system_temp should remain enabled.");
+
+        // GUI precedence: ApplyEnterprisePolicyForTest must apply EnforcedProfile=ServerSafe.
+        var vm = new MainViewModel(new EngineService());
+        vm.ApplyEnterprisePolicyForTest(policy);
+        Assert(!vm.Modules.Single(m => m.Id == "browser_cache").IsEnabled &&
+               !vm.Modules.Single(m => m.Id == "recycle_bin").IsEnabled &&
+               !vm.Modules.Single(m => m.Id == "developer_caches").IsEnabled,
+               "GUI must disable modules excluded by HKLM EnforcedProfile=ServerSafe.");
+        Assert(vm.IsPolicyManaged, "GUI IsPolicyManaged should be true when policy is enforced.");
+        return Task.CompletedTask;
+    }
+
+    private static Task TestExclusionPolicyBoundaryMatching()
+    {
+        var policy = new ExclusionPolicy([@"C:\Data", "keep_me"]);
+        Assert(policy.IsExcluded(@"C:\Data\report.tmp"), @"C:\Data must exclude C:\Data\report.tmp.");
+        Assert(!policy.IsExcluded(@"C:\Data2\report.tmp"), @"C:\Data must NOT exclude C:\Data2\report.tmp.");
+        Assert(policy.IsExcluded(@"D:\Temp\keep_me\file.tmp"), "Segment 'keep_me' must match folder segment.");
+        Assert(!policy.IsExcluded(@"D:\Temp\keep_me_not\file.tmp"), "Segment 'keep_me' must NOT match 'keep_me_not'.");
+
+        string baseDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_ExclJunc_" + Guid.NewGuid().ToString("N"));
+        string victimDir = Path.Combine(baseDir, "victim");
+        string junctionDir = Path.Combine(baseDir, "linked_cfg");
+        Directory.CreateDirectory(victimDir);
+        try
+        {
+            string victimFile = Path.Combine(victimDir, "exclusions.txt");
+            File.WriteAllText(victimFile, @"C:\Windows");
+            Assert(TryCreateJunction(junctionDir, victimDir, out string reason), $"mklink /J failed: {reason}");
+            var loaded = ExclusionPolicy.LoadMachineExclusions(Path.Combine(junctionDir, "exclusions.txt"));
+            Assert(loaded.Count == 0, "LoadMachineExclusions must refuse exclusions behind a junction.");
+
+            // Standard-user-owned exclusions.txt must be refused when requirePrivilegedOwner is true.
+            string userOwnedFile = Path.Combine(victimDir, "user_exclusions.txt");
+            File.WriteAllText(userOwnedFile, @"C:\");
+            SetOwnerToCurrentUser(victimDir);
+            SetOwnerToCurrentUser(userOwnedFile);
+            var refusedUserOwned = ExclusionPolicy.LoadMachineExclusions(userOwnedFile, requirePrivilegedOwner: true);
+            Assert(refusedUserOwned.Count == 0, "LoadMachineExclusions must refuse user-owned exclusions when privileged owner is required.");
+        }
+        finally
+        {
+            DeleteTestTree(baseDir, junctionDir);
+        }
+        return Task.CompletedTask;
+    }
+
+    private static Task TestBrowserCacheMultiBrowserAndFirefoxSafety()
+    {
+        string profileRoot = Path.Combine(Path.GetTempPath(), "PilgrimTest_BrowserProf_" + Guid.NewGuid().ToString("N"));
+        string local = Path.Combine(profileRoot, "AppData", "Local");
+        string roaming = Path.Combine(profileRoot, "AppData", "Roaming");
+        string victimDir = Path.Combine(profileRoot, "victim_cache");
+
+        string chromeCache = Path.Combine(local, @"Google\Chrome\User Data\Default\Cache");
+        string braveCache = Path.Combine(local, @"BraveSoftware\Brave-Browser\User Data\Default\Code Cache");
+        string vivaldiCache = Path.Combine(local, @"Vivaldi\User Data\Profile 1\GPUCache");
+        string firefoxEntries = Path.Combine(local, @"Mozilla\Firefox\Profiles\abc.default\cache2\entries");
+        string firefoxRoaming = Path.Combine(roaming, @"Mozilla\Firefox\Profiles\abc.default");
+        string firefoxJunc = Path.Combine(local, @"Mozilla\Firefox\Profiles\junc.default");
+
+        Directory.CreateDirectory(chromeCache);
+        Directory.CreateDirectory(braveCache);
+        Directory.CreateDirectory(vivaldiCache);
+        Directory.CreateDirectory(firefoxEntries);
+        Directory.CreateDirectory(firefoxRoaming);
+        Directory.CreateDirectory(victimDir);
+        Directory.CreateDirectory(Path.Combine(victimDir, "cache2", "entries"));
+
+        try
+        {
+            File.WriteAllText(Path.Combine(firefoxRoaming, "logins.json"), "keep passwords safe");
+            Assert(TryCreateJunction(firefoxJunc, victimDir, out string reason), $"mklink /J failed: {reason}");
+
+            var module = new BrowserCacheCleanerModule();
+            var found = module.ResolveCacheDirectoriesForProfileRoot(profileRoot).ToList();
+
+            Assert(found.Contains(chromeCache, StringComparer.OrdinalIgnoreCase), "Chrome cache should be discovered.");
+            Assert(found.Contains(braveCache, StringComparer.OrdinalIgnoreCase), "Brave cache should be discovered.");
+            Assert(found.Contains(vivaldiCache, StringComparer.OrdinalIgnoreCase), "Vivaldi cache should be discovered.");
+            Assert(found.Contains(firefoxEntries, StringComparer.OrdinalIgnoreCase), "Firefox Local cache2\\entries should be discovered.");
+            Assert(found.All(p => !p.Contains("Roaming", StringComparison.OrdinalIgnoreCase)),
+                "Browser cache scan must NEVER touch Roaming profiles/logins/cookies.");
+            Assert(found.All(p => !p.Contains("junc.default", StringComparison.OrdinalIgnoreCase)),
+                "Browser cache scan must skip junctioned Firefox profiles.");
+        }
+        finally
+        {
+            DeleteTestTree(profileRoot, firefoxJunc);
+        }
+        return Task.CompletedTask;
+    }
+
+    private static async Task TestDuplicatesHardlinkDeduplication()
+    {
+        string testDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_Hardlink_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(testDir);
+        try
+        {
+            string fileA = Path.Combine(testDir, "original.bin");
+            string fileB = Path.Combine(testDir, "hardlink.bin");
+            byte[] payload = new byte[4096];
+            for (int i = 0; i < payload.Length; i++) payload[i] = (byte)(i % 241);
+            await File.WriteAllBytesAsync(fileA, payload);
+
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /H \"{fileB}\" \"{fileA}\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            using (var proc = Process.Start(psi)!)
+            {
+                proc.WaitForExit(10000);
+                Assert(proc.ExitCode == 0 && File.Exists(fileB), "Test setup failed: could not create NTFS hardlink.");
+            }
+
+            var service = new DuplicatesService();
+            var groups = await service.FindDuplicatesAsync([testDir], null, CancellationToken.None);
+            Assert(groups.Count == 0, $"Two NTFS hardlinks to the same file must NOT be reported as duplicates (got {groups.Count} groups).");
+            Assert(!service.RecycleDuplicate(fileB, fileA), "RecycleDuplicate must refuse recycling a hardlink of the kept file.");
+            Assert(File.Exists(fileA) && File.Exists(fileB), "Both hardlink paths must remain untouched.");
+        }
+        finally
+        {
+            DeleteTestTree(testDir);
+        }
+    }
+
+    private static Task TestAuditReportExporterSafety()
+    {
+        string sanitized = AuditReportExporter.SanitizeCsvCell("=CMD|'/C calc'!A0");
+        Assert(sanitized == "\"'=CMD|'/C calc'!A0\"", $"Unexpected CSV formula sanitization: {sanitized}");
+        string sanitizedNewline = AuditReportExporter.SanitizeCsvCell("\n=CMD|'/C calc'!A0");
+        Assert(sanitizedNewline.StartsWith("\"'", StringComparison.Ordinal),
+            $"Leading newline before formula must still be neutralized: {sanitizedNewline}");
+
+        var modules = new ICleanerModule[] { new TempCleanerModule() };
+        string json = AuditReportExporter.FormatReport(modules, AuditReportFormat.Json, "1.3.0");
+        using (var doc = JsonDocument.Parse(json))
+        {
+            Assert(doc.RootElement.GetProperty("schemaVersion").GetInt32() == 1, "Export JSON must include schemaVersion=1.");
+        }
+        string csv = AuditReportExporter.FormatReport(modules, AuditReportFormat.Csv, "1.3.0");
+        Assert(csv.StartsWith("ModuleId,ModuleName,", StringComparison.Ordinal), "CSV header mismatch.");
+        string txt = AuditReportExporter.FormatReport(modules, AuditReportFormat.Txt, "1.3.0");
+        Assert(txt.Contains("Pilgrim Cleaner v1.3.0", StringComparison.Ordinal), "TXT header mismatch.");
+
+        // Refuse exporting through a junction
+        string baseDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_ExportJunc_" + Guid.NewGuid().ToString("N"));
+        string victimDir = Path.Combine(baseDir, "victim");
+        string junctionDir = Path.Combine(baseDir, "export_link");
+        Directory.CreateDirectory(victimDir);
+        try
+        {
+            Assert(TryCreateJunction(junctionDir, victimDir, out string reason), $"mklink /J failed: {reason}");
+            bool threw = false;
+            try
+            {
+                AuditReportExporter.ExportToFile(Path.Combine(junctionDir, "report.json"), modules, AuditReportFormat.Json, "1.3.0");
+            }
+            catch (IOException)
+            {
+                threw = true;
+            }
+            Assert(threw, "AuditReportExporter must refuse writing through a junction directory.");
+        }
+        finally
+        {
+            DeleteTestTree(baseDir, junctionDir);
+        }
+        return Task.CompletedTask;
+    }
+
+    private static Task TestDriverAudioMatchingAndSchedulerXml()
+    {
+        // Regression test: an AudioProcessingObject driver must NOT match an unrelated GPU update.
+        var audioDriver = new DriverItemModel
+        {
+            DeviceName = "Realtek AudioProcessingObject",
+            Category = DriverCategory.Audio
+        };
+        var gpuUpdate = new DriverUpdateModel
+        {
+            Title = "NVIDIA Display Adapter Update",
+            DriverModel = "RTX 4090"
+        };
+        var apoUpdate = new DriverUpdateModel
+        {
+            Title = "Realtek AudioProcessingObject Extension",
+            DriverModel = "AudioProcessingObject"
+        };
+        Assert(!DriverHealthService.MatchesDriver(audioDriver, gpuUpdate),
+            "AudioProcessingObject driver must NOT match an unrelated GPU update.");
+        Assert(DriverHealthService.MatchesDriver(audioDriver, apoUpdate),
+            "AudioProcessingObject driver should match a matching APO update.");
+
+        // Locale-independent schtasks XML parsing
+        const string sampleXml = @"<?xml version=""1.0"" encoding=""UTF-16""?>
+<Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2027-01-03T03:30:00</StartBoundary>
+      <ScheduleByWeek>
+        <DaysOfWeek><Sunday /></DaysOfWeek>
+      </ScheduleByWeek>
+    </CalendarTrigger>
+  </Triggers>
+  <Settings><Enabled>true</Enabled></Settings>
+</Task>";
+        var model = new ScheduledTaskStatusModel();
+        Assert(SchedulerService.ParseTaskXml(sampleXml, model), "ParseTaskXml should succeed on valid weekly XML.");
+        Assert(model.IsScheduled && model.Status == "Ready", "Parsed XML status should be Ready.");
+        Assert(model.ScheduleDetails.Contains("Sunday", StringComparison.OrdinalIgnoreCase) && model.ScheduleDetails.Contains("03:30"),
+            $"Unexpected ScheduleDetails: {model.ScheduleDetails}");
+
+        // DTD / XXE prohibition check
+        const string dtdXml = "<!DOCTYPE task [<!ENTITY xxe 'evil'>]><Task><Settings><Enabled>true</Enabled></Settings></Task>";
+        Assert(!SchedulerService.ParseTaskXml(dtdXml, new ScheduledTaskStatusModel()),
+            "ParseTaskXml must reject XML containing a DTD declaration.");
+        return Task.CompletedTask;
+    }
+
+    private static async Task TestCliRing2ContractsAndRmmScripts()
+    {
+        // 1. --timeout & --min-free-gb parsing (reject invalid/NaN/Infinity)
+        Assert(LuminaCleaner.Cli.Program.TryParseArguments(
+            ["clean", "--timeout", "120.5", "--min-free-gb", "15.25"], out var opts, out string? err) && err == null,
+            $"Ring 2 CLI flags failed to parse: {err}");
+        Assert(opts.TimeoutSeconds == 120.5 && opts.MinFreeGb == 15.25, "Parsed timeout/min-free-gb values mismatch.");
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["clean", "--timeout", "0"], out _, out _), "--timeout 0 must be rejected.");
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["clean", "--timeout", "NaN"], out _, out _), "--timeout NaN must be rejected.");
+        Assert(!LuminaCleaner.Cli.Program.TryParseArguments(["clean", "--min-free-gb", "Infinity"], out _, out _), "--min-free-gb Infinity must be rejected.");
+
+        // 2. Drive root detection (Issue #6)
+        Assert(LuminaCleaner.Cli.Program.IsDriveRootPath(@"C:\"), @"C:\ must be detected as a drive root.");
+        Assert(!LuminaCleaner.Cli.Program.IsDriveRootPath(@"C:\Users"), @"C:\Users must NOT be detected as a drive root.");
+
+        // 3. schemaVersion: 1 in live read-only CLI JSON outputs
+        string cliExe = Path.Combine(AppContext.BaseDirectory, "pilgrim.exe");
+        var (statusExit, statusOut, statusErr) = await RunProcessCaptureAsync(cliExe, "status --json");
+        Assert(statusExit == 0, $"status --json failed ({statusExit}): {statusErr}");
+        using (var doc = JsonDocument.Parse(statusOut))
+        {
+            Assert(doc.RootElement.GetProperty("schemaVersion").GetInt32() == 1, "status --json must emit schemaVersion=1.");
+        }
+
+        // 4. --min-free-gb tiny threshold skips cleanly with exit 0 and skippedDueToFreeSpace=true
+        var (skipExit, skipOut, skipErr) = await RunProcessCaptureAsync(cliExe, "clean --dry-run --min-free-gb 0.001 --json");
+        Assert(skipExit == 0, $"clean --min-free-gb skip failed ({skipExit}): {skipErr}");
+        using (var doc = JsonDocument.Parse(skipOut))
+        {
+            Assert(doc.RootElement.GetProperty("schemaVersion").GetInt32() == 1, "skipped clean --json must emit schemaVersion=1.");
+            Assert(doc.RootElement.GetProperty("skippedDueToFreeSpace").GetBoolean(), "Expected skippedDueToFreeSpace=true.");
+        }
+
+        // 5. All scripts/rmm/*.ps1 pass Windows PowerShell AST parsing with 0 errors
+        string rmmDir = Path.Combine(FindRepoRoot(), "scripts", "rmm");
+        var scripts = Directory.EnumerateFiles(rmmDir, "*.ps1", SearchOption.TopDirectoryOnly).ToList();
+        Assert(scripts.Count >= 4, $"Expected at least 4 RMM scripts in scripts/rmm, found {scripts.Count}.");
+        foreach (string scriptPath in scripts)
+        {
+            AssertPowerShellScriptParses(File.ReadAllText(scriptPath), Path.GetFileName(scriptPath));
+        }
     }
 
     private class TestFolderCleanerModule : CleanerModuleBase

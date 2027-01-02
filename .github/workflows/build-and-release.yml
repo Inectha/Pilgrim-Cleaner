@@ -6,6 +6,7 @@ name: Build & Release Pilgrim Cleaner
 # Builds, tests, attests SLSA provenance, packages Pilgrim Cleaner, and publishes a GitHub Release with:
 #   - PilgrimCleanerSetup.exe                    (Inno Setup installer, machine-wide)
 #   - PilgrimCleaner-vX.Y.Z-Windows-x64.zip      (portable GUI + CLI, no install)
+#   - PilgrimCleaner-vX.Y.Z-sbom.cdx.json        (CycloneDX 1.7 JSON SBOM)
 #   - SHA256SUMS.txt
 # Updated winget manifests are attached to the workflow run as an artifact ("winget-manifests-X.Y.Z").
 # Manual workflow_dispatch runs build everything with placeholder version 0.0.0 and do NOT publish.
@@ -89,6 +90,18 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.value }}
         run: ./build-release.ps1 -Version $env:RELEASE_VERSION -RequireInstaller
 
+      - name: Generate CycloneDX SBOM
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $ver = $env:RELEASE_VERSION
+          New-Item -ItemType Directory -Force dist/release-assets | Out-Null
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed" }
+          dotnet CycloneDX PilgrimCleaner.slnx --exclude-test-projects --output dist/release-assets --filename "PilgrimCleaner-v$ver-sbom.cdx.json" --output-format Json --set-version $ver --set-name PilgrimCleaner --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw "CycloneDX SBOM generation failed" }
+
       - name: Write Checksums & Winget Manifests
         shell: pwsh
         env:
@@ -98,16 +111,18 @@ jobs:
           $ver = $env:RELEASE_VERSION
           $setup = 'dist/installer/PilgrimCleanerSetup.exe'
           $zip = "dist/PilgrimCleaner-v$ver-Windows-x64.zip"
-
-          $lines = foreach ($file in $setup, $zip) {
-            '{0}  {1}' -f (Get-FileHash $file -Algorithm SHA256).Hash, (Split-Path $file -Leaf)
-          }
-          Set-Content dist/SHA256SUMS.txt $lines
-          Get-Content dist/SHA256SUMS.txt
+          $sbom = "dist/release-assets/PilgrimCleaner-v$ver-sbom.cdx.json"
 
           # Stage release assets for the isolated publish job.
           New-Item -ItemType Directory -Force dist/release-assets | Out-Null
-          Copy-Item $setup, $zip, 'dist/SHA256SUMS.txt' -Destination dist/release-assets/
+          Copy-Item $setup, $zip -Destination dist/release-assets/
+
+          $lines = foreach ($file in $setup, $zip, $sbom) {
+            '{0}  {1}' -f (Get-FileHash $file -Algorithm SHA256).Hash, (Split-Path $file -Leaf)
+          }
+          Set-Content dist/SHA256SUMS.txt $lines
+          Copy-Item 'dist/SHA256SUMS.txt' -Destination dist/release-assets/
+          Get-Content dist/SHA256SUMS.txt
 
           # Winget manifests for this release, ready to submit to microsoft/winget-pkgs.
           $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash
@@ -130,6 +145,7 @@ jobs:
           subject-path: |
             dist/release-assets/PilgrimCleanerSetup.exe
             dist/release-assets/PilgrimCleaner-v${{ steps.version.outputs.value }}-Windows-x64.zip
+            dist/release-assets/PilgrimCleaner-v${{ steps.version.outputs.value }}-sbom.cdx.json
 
       - name: Upload Release Assets Artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

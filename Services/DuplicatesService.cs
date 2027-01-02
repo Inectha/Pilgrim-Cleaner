@@ -39,9 +39,11 @@ public class DuplicatesService : IDuplicatesService
             int filesScanned = 0;
 
             // The same file must never be counted twice: with overlapping roots (e.g. "D:\Data" and
-            // "D:\Data\Photos", or Pictures redirected into Documents) a file would otherwise become a
-            // "duplicate" of itself and its only copy would be recycled.
+            // "D:\Data\Photos", or Pictures redirected into Documents) OR NTFS hardlinks / SUBST
+            // aliases, a file would otherwise become a "duplicate" of itself and its only copy
+            // would be recycled.
             var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenIdentities = new HashSet<(uint VolumeSerial, ulong FileIndex)>();
 
             foreach (var root in NormalizeRoots(rootPaths))
             {
@@ -83,8 +85,18 @@ public class DuplicatesService : IDuplicatesService
                             ct.ThrowIfCancellationRequested();
                             try
                             {
+                                if (file.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                                    continue;
+
                                 if (file.Length > 1024 && seenFiles.Add(file.FullName)) // Focus on files > 1 KB, each path once
                                 {
+                                    // Skip NTFS hardlinks and SUBST aliases pointing to the same underlying file.
+                                    if (SafeFileOps.TryGetFileIdentity(file.FullName, out uint vol, out ulong idx) &&
+                                        !seenIdentities.Add((vol, idx)))
+                                    {
+                                        continue;
+                                    }
+
                                     if (!filesBySize.TryGetValue(file.Length, out var list))
                                     {
                                         list = [];
@@ -263,6 +275,14 @@ public class DuplicatesService : IDuplicatesService
             var copyInfo = new FileInfo(copy);
             if (!keptInfo.Exists || !copyInfo.Exists || keptInfo.Length != copyInfo.Length)
                 return false;
+
+            // Refuse recycling if both paths are NTFS hardlinks or SUBST aliases to the same underlying file.
+            if (SafeFileOps.TryGetFileIdentity(copy, out uint copyVol, out ulong copyIdx) &&
+                SafeFileOps.TryGetFileIdentity(kept, out uint keptVol, out ulong keptIdx) &&
+                copyVol == keptVol && copyIdx == keptIdx)
+            {
+                return false;
+            }
         }
         catch
         {

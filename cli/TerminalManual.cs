@@ -144,6 +144,8 @@ public static class TerminalManual
         Console.WriteLine("    --event-log              Write execution report to Windows Application Event Log");
         Console.WriteLine("    --log-file <path>        Append execution summary and module details to log file");
         Console.WriteLine("    --fail-threshold-gb <n>  Exit with code 2 during audit if recoverable > N GB");
+        Console.WriteLine("    --min-free-gb <n>        Skip clean (exit 0) if system drive has >= N GB free");
+        Console.WriteLine("    --timeout <seconds>      Abort operation with exit code 5 after N seconds");
         Console.WriteLine("    --no-color               Disable ANSI color output");
         Console.WriteLine();
 
@@ -337,7 +339,13 @@ public static class TerminalManual
         Console.WriteLine("    2      Warning / Threshold Exceeded  Audit exceeded --fail-threshold-gb.");
         Console.WriteLine("    3      Elevation Required            Requested operation requires Administrator rights.");
         Console.WriteLine("    4      Invalid Arguments / Aborted   Invalid flag/module, or clean/recycle aborted without --force in JSON mode.");
+        Console.WriteLine("    5      Timeout Exceeded              Operation exceeded the --timeout <seconds> deadline.");
         Console.WriteLine("    10     Unhandled Error               Execution failed due to an unexpected exception.");
+        Console.WriteLine();
+        WriteSection("JSON SCHEMA & ENTERPRISE POLICY", useColor);
+        Console.WriteLine("    All JSON object outputs include \"schemaVersion\": 1 (additive, backwards-compatible).");
+        Console.WriteLine("    Enterprise policies are read ONLY from HKLM\\SOFTWARE\\Policies\\PilgrimSoftware\\PilgrimCleaner");
+        Console.WriteLine("    (never HKCU). Ready-to-use Intune, NinjaOne, and Datto RMM scripts live in scripts/rmm/.");
     }
 
     private static void WriteHeader(string text, bool useColor)
