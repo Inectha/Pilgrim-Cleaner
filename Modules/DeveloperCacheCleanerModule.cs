@@ -78,11 +78,11 @@ public class DeveloperCacheCleanerModule : CleanerModuleBase
                         ct.ThrowIfCancellationRequested();
 
                         long length = 0;
-                        DateTime lastWriteUtc = DateTime.MinValue;
+                        DateTime newestUtc = DateTime.MinValue;
                         try
                         {
                             length = fi.Length;
-                            lastWriteUtc = fi.LastWriteTimeUtc;
+                            newestUtc = GetNewestTimestampUtc(fi);
                         }
                         catch
                         {
@@ -90,7 +90,7 @@ public class DeveloperCacheCleanerModule : CleanerModuleBase
                         }
 
                         // Check age buffer (default 24h)
-                        if (now - lastWriteUtc < options.AgeSafetyBuffer)
+                        if (now - newestUtc < options.AgeSafetyBuffer)
                         {
                             skipped++;
                             skippedBytes += length;
@@ -168,18 +168,17 @@ public class DeveloperCacheCleanerModule : CleanerModuleBase
                         cleanedCount++;
                         cleanedBytes += item.SizeBytes;
                     }
+                    else if (reason != null && reason.Contains("locked", StringComparison.OrdinalIgnoreCase))
+                    {
+                        item.Status = CleanItemStatus.SkippedLocked;
+                        item.SkipReason = reason;
+                        skippedLocked++;
+                    }
                     else
                     {
+                        item.Status = CleanItemStatus.Failed;
+                        item.SkipReason = reason;
                         failedCount++;
-                        if (reason != null && reason.Contains("locked", StringComparison.OrdinalIgnoreCase))
-                        {
-                            item.Status = CleanItemStatus.SkippedLocked;
-                            skippedLocked++;
-                        }
-                        else
-                        {
-                            item.Status = CleanItemStatus.Failed;
-                        }
                     }
 
                     progress?.Report(new CleanProgressReport(
@@ -199,6 +198,7 @@ public class DeveloperCacheCleanerModule : CleanerModuleBase
             sw.Stop();
         }
 
+        UpdateSelectionMetrics();
         return new ModuleCleanResult(Id, cleanedBytes, cleanedCount, skippedLocked, failedCount, sw.Elapsed);
     }
 }

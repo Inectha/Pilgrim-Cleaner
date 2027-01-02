@@ -236,7 +236,8 @@ public class DuplicatesService : IDuplicatesService
     private static string ComputeHeaderHash(FileInfo fi, SHA256 sha256)
     {
         using var stream = new FileStream(fi.FullName, FileMode.Open, FileAccess.Read, FileShare.Read);
-        byte[] buffer = new byte[Math.Min(4096, (int)stream.Length)];
+        int toRead = (int)Math.Min(4096L, stream.Length);
+        byte[] buffer = new byte[toRead];
         int read = stream.Read(buffer, 0, buffer.Length);
         byte[] hash = sha256.ComputeHash(buffer, 0, read);
         return Convert.ToHexString(hash);

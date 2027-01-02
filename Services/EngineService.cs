@@ -48,6 +48,11 @@ public class EngineService : IEngineService
         ];
     }
 
+    internal EngineService(IEnumerable<ICleanerModule> modules)
+    {
+        _modules = modules.ToList();
+    }
+
     public void ApplyProfile(EngineOptions options)
     {
         switch (options.Profile)
@@ -158,6 +163,7 @@ public class EngineService : IEngineService
 
             if (options.ExcludedPaths.Count > 0)
             {
+                bool anyExcluded = false;
                 foreach (var item in module.DiscoveredItems)
                 {
                     if (item.Status == CleanItemStatus.Scanned &&
@@ -166,9 +172,24 @@ public class EngineService : IEngineService
                         item.IsSelected = false;
                         item.Status = CleanItemStatus.SkippedWhitelisted;
                         item.SkipReason = "Excluded by custom path whitelist (--exclude-path)";
+                        anyExcluded = true;
                     }
                 }
-                module.UpdateSelectionMetrics();
+
+                if (anyExcluded)
+                {
+                    module.UpdateSelectionMetrics();
+                    var scannedItems = module.DiscoveredItems.Where(i => i.Status == CleanItemStatus.Scanned).ToList();
+                    var excludedItems = module.DiscoveredItems.Where(i => i.Status == CleanItemStatus.SkippedWhitelisted).ToList();
+                    long excludedBytes = excludedItems.Sum(i => i.SizeBytes);
+                    result = new ModuleScanResult(
+                        result.ModuleId,
+                        result.Items,
+                        scannedItems.Sum(i => i.SizeBytes),
+                        result.SkippedBytes + excludedBytes,
+                        result.SkippedCount + excludedItems.Count,
+                        result.Elapsed);
+                }
             }
 
             runningTotalBytes += result.TotalBytes;
