@@ -123,7 +123,7 @@ internal static class UiDocsAndGuardrailTests
         }
 
         string manualSource = File.ReadAllText(Path.Combine(repoRoot, "cli", "TerminalManual.cs"));
-        foreach (string required in new[] { "audit", "clean", "status", "modules", "duplicates", "spacelens", "startup", "drivers", "apps", "--no-store", "--detailed-exit-code", "--min-size-mb", "--check-whql", "--timeout", "--min-free-gb", "schemaVersion" })
+        foreach (string required in new[] { "audit", "clean", "status", "modules", "duplicates", "spacelens", "startup", "drivers", "apps", "policy", "--no-store", "--limit", "--schema-version", "--detailed-exit-code", "--min-size-mb", "--check-whql", "--timeout", "--min-free-gb", "schemaVersion" })
         {
             Assert(manualSource.Contains(required, StringComparison.OrdinalIgnoreCase),
                 $"TerminalManual.cs is missing required documentation entry '{required}'.");
@@ -295,5 +295,104 @@ internal static class UiDocsAndGuardrailTests
             "DonutGaugeAutomationPeer must report ProgressBar control type.");
         Assert(peerName.Contains("4.20 GB") && peerName.Contains("75%"), $"Unexpected DonutGaugeAutomationPeer name: '{peerName}'.");
         return Task.CompletedTask;
+    }
+
+    internal static async Task TestLocalizationParityAndCliCultureIsolation()
+    {
+        string repoRoot = FindRepoRoot();
+        string enPath = Path.Combine(repoRoot, "Resources", "Strings.resx");
+        string nlPath = Path.Combine(repoRoot, "Resources", "Strings.nl.resx");
+        Assert(File.Exists(enPath) && File.Exists(nlPath), "Both Strings.resx and Strings.nl.resx must exist.");
+
+        static Dictionary<string, string> LoadResx(string path)
+        {
+            var doc = System.Xml.Linq.XDocument.Load(path);
+            return doc.Root!.Elements("data")
+                .ToDictionary(
+                    e => e.Attribute("name")!.Value,
+                    e => e.Element("value")?.Value ?? string.Empty,
+                    StringComparer.Ordinal);
+        }
+
+        var en = LoadResx(enPath);
+        var nl = LoadResx(nlPath);
+        Assert(en.Count >= 50, $"Expected at least 50 localization keys, got {en.Count}.");
+
+        var missingInNl = en.Keys.Except(nl.Keys).ToList();
+        var extraInNl = nl.Keys.Except(en.Keys).ToList();
+        Assert(missingInNl.Count == 0, "Keys missing in Strings.nl.resx: " + string.Join(", ", missingInNl));
+        Assert(extraInNl.Count == 0, "Extra keys in Strings.nl.resx: " + string.Join(", ", extraInNl));
+
+        var placeholderRegex = new Regex(@"\{\d+\}", RegexOptions.Compiled);
+        foreach (var kvp in en)
+        {
+            Assert(!string.IsNullOrWhiteSpace(kvp.Value), $"Empty EN value for '{kvp.Key}'.");
+            Assert(!string.IsNullOrWhiteSpace(nl[kvp.Key]), $"Empty NL value for '{kvp.Key}'.");
+            var enPh = placeholderRegex.Matches(kvp.Value).Select(m => m.Value).OrderBy(x => x).ToList();
+            var nlPh = placeholderRegex.Matches(nl[kvp.Key]).Select(m => m.Value).OrderBy(x => x).ToList();
+            Assert(enPh.SequenceEqual(nlPh), $"Placeholder mismatch for '{kvp.Key}': EN=[{string.Join(",", enPh)}] vs NL=[{string.Join(",", nlPh)}].");
+        }
+
+        // Verify live switching & fr-FR -> EN fallback
+        var loc = LuminaCleaner.Localization.LocalizationManager.Instance;
+        loc.ApplyCultureForTest(CultureInfo.GetCultureInfo("fr-FR"));
+        Assert(loc.GetString("Nav_Modules") == "Storage Modules", $"fr-FR must fall back to EN, got '{loc.GetString("Nav_Modules")}'.");
+        loc.ApplyCultureForTest(CultureInfo.GetCultureInfo("nl-NL"));
+        Assert(loc.GetString("Nav_Modules") == "Opslagmodules", $"nl-NL must resolve NL value, got '{loc.GetString("Nav_Modules")}'.");
+        loc.ApplyCultureForTest(CultureInfo.GetCultureInfo("en-US"));
+
+        // Verify UserPreferencesService allowlist + junction refusal
+        Assert(UserPreferencesService.NormalizeLanguage("NL") == "nl", "NormalizeLanguage must accept 'NL'.");
+        Assert(UserPreferencesService.NormalizeLanguage("../../evil") == "auto", "Invalid language must normalize to 'auto'.");
+        Assert(UserPreferencesService.NormalizeLanguage("de-DE") == "auto", "Unsupported language must normalize to 'auto'.");
+
+        string baseDir = Path.Combine(Path.GetTempPath(), "PilgrimTest_Prefs_" + Guid.NewGuid().ToString("N"));
+        string victimDir = Path.Combine(baseDir, "victim");
+        string junctionDir = Path.Combine(baseDir, "junction");
+        Directory.CreateDirectory(victimDir);
+        try
+        {
+            string prefsFile = Path.Combine(victimDir, "preferences.json");
+            var prefs = new UserPreferencesService(prefsFile);
+            Assert(prefs.SaveLanguage("nl", out string? saveErr), $"SaveLanguage failed: {saveErr}");
+            Assert(prefs.LoadLanguage() == "nl", "Expected saved preference 'nl'.");
+
+            File.WriteAllText(prefsFile, new string(' ', 5000) + "{\"language\":\"nl\"}");
+            Assert(prefs.LoadLanguage() == "auto", "Oversized (>4 KB) preferences.json must fall back to 'auto'.");
+
+            Assert(TryCreateJunction(junctionDir, victimDir, out string jReason), $"mklink /J failed: {jReason}");
+            var junctionPrefs = new UserPreferencesService(Path.Combine(junctionDir, "preferences.json"));
+            Assert(!junctionPrefs.SaveLanguage("en", out _), "SaveLanguage must refuse writing through a junction.");
+            Assert(junctionPrefs.LoadLanguage() == "auto", "LoadLanguage must refuse reading through a junction.");
+        }
+        finally
+        {
+            DeleteTestTree(baseDir, junctionDir);
+        }
+
+        // Verify HelpService has 14 chapters (incl. settings_policy) and canonical CategoryId filtering works in NL
+        var help = new HelpService(key => loc.TryGetStringForCulture(key, CultureInfo.GetCultureInfo("nl-NL")));
+        Assert(help.GetAllArticles().Count == 14, $"Expected 14 help chapters, got {help.GetAllArticles().Count}.");
+        Assert(help.GetAllArticles().Any(a => a.Id == "settings_policy"), "Chapter 14 'settings_policy' must exist.");
+        Assert(help.SearchArticles("", "safety").Any(a => a.Id == "settings_policy"), "Canonical CategoryId 'safety' must return settings_policy.");
+        Assert(help.SearchArticles("uitsluitingen", "Alles").Any(a => a.Id == "settings_policy"), "NL keyword search must match settings_policy.");
+
+        // Verify CLI JSON stays English & InvariantCulture regardless of UI culture env vars
+        string cliExe = FindCliExecutable();
+        var psi = new ProcessStartInfo(cliExe, "status --json")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        psi.Environment["DOTNET_CLI_UI_LANGUAGE"] = "nl-NL";
+        using var proc = Process.Start(psi)!;
+        string stdout = await proc.StandardOutput.ReadToEndAsync();
+        await proc.WaitForExitAsync();
+        Assert(proc.ExitCode == 0, $"CLI status --json failed under nl-NL UI env ({proc.ExitCode}).");
+        using var doc = JsonDocument.Parse(stdout);
+        Assert(doc.RootElement.GetProperty("command").GetString() == "status", "CLI JSON command must stay English.");
+        Assert(doc.RootElement.GetProperty("schemaVersion").GetInt32() == 1, "Default CLI schemaVersion must stay 1.");
     }
 }
