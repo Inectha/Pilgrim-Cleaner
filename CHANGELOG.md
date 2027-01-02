@@ -9,19 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.3.0] — 2027-01-02
+
 ### Added
-- **Modular Architecture (`Core/PilgrimCleaner.Core.csproj`, `Views/`, `Themes/`, `Tests/Suites/`):**
-  - Extracted WPF-free `PilgrimCleaner.Core` and switched `cli/PilgrimCli.csproj` to `Microsoft.NETCore.App 10.0.0` only; publishes a 0.72 MB Server Core CLI-only portable ZIP (`PilgrimCleaner-CLI-vX.Y.Z-Windows-x64.zip`).
-  - Split `MainWindow.xaml` (3,102 → 449 lines) into `Themes/CobaltTheme.xaml` and 14 `Views/*.xaml` including a read-only `SettingsView` (HKLM policy, `%ProgramData%\PilgrimCleaner\exclusions.txt`, update verification status, and interface language selector).
-  - Added read-only `pilgrim apps [--no-store] [--limit <N>] [--json]` and `pilgrim policy [show] [--json]`.
-- **Security & Accessibility (Ring 4A):**
-  - Added handle-based `WinVerifyTrust` Authenticode verifier (`Core/Interop/AuthenticodeVerifier.cs`) with synchronous `FileShare.Read` enforcement, Code Signing EKU + exact X.509 RDN `CN`/`O` pinning, online vs. cache-only revocation split, `EventLog` `1003` logging, and self-signature anti-downgrade.
-  - Added `-Stage PublishOnly|PackageOnly|VerifyInstaller` and `-RequireSigned` to `build-release.ps1` (verifies all 8 first-party binaries + timestamps + publisher DN).
+- **Enterprise Policy, RMM Automation & Exports (Ring 2):**
+  - Added HKLM-only `EnterprisePolicyService` (`HKLM\SOFTWARE\Policies\PilgrimSoftware\PilgrimCleaner`, never HKCU) enforcing `DisableUpdateCheck`, `EnforcedProfile`, `DisabledModules`, `MinAgeHours`, and `ExcludedPaths` across GUI, CLI, and `UpdateService`.
+  - Added path-boundary-safe `ExclusionPolicy` requiring privileged ownership (`SYSTEM`, `Administrators`, `TrustedInstaller`) on `%ProgramData%\PilgrimCleaner\exclusions.txt`.
+  - Added additive `schemaVersion: 1` CLI JSON metadata, `--timeout <sec>` (exit `5`), `--min-free-gb <N>` skip threshold, live progress banners/drive-root warnings (closes #6), and `scripts/rmm/` (Intune, NinjaOne, Datto RMM).
+  - Added Brave, Vivaldi, and local-only Firefox (`cache2\entries`) caches, NTFS hardlink/`SUBST` deduplication in `DuplicatesService`, formula-safe JSON/CSV/TXT `AuditReportExporter` (+ Dashboard export button), native `GetSystemPowerStatus` battery telemetry, 32-bit `WOW6432Node` `StartupApproved`, and DTD-prohibited `/query /xml` parsing in `SchedulerService`.
+  - Enabled Central Package Management (`Directory.Packages.props`), CycloneDX 1.7 JSON SBOM generation alongside SLSA Build Provenance, and end-to-end silent install / in-place upgrade / uninstall smoke testing in CI.
+- **Modular Architecture & Server Core CLI (Ring 3):**
+  - Extracted WPF-free `Core/PilgrimCleaner.Core.csproj` and switched `cli/PilgrimCli.csproj` to `Microsoft.NETCore.App 10.0.0` only; publishes a **0.73 MB** Server Core CLI-only portable ZIP (`PilgrimCleaner-CLI-vX.Y.Z-Windows-x64.zip`) with zero WPF or satellite DLLs.
+  - Split `cli/Program.cs` into `CliOptions.cs`, `CliOutput.cs`, `SchemaV2.cs`, and `cli/Commands/*`, and split `Tests/Program.cs` into `Tests/Helpers/TestHarness.cs` and 6 suites under `Tests/Suites/`.
+  - Split `MainWindow.xaml` (3,102 → 449 lines) into `Themes/CobaltTheme.xaml` and 14 `Views/*.xaml` including a read-only `SettingsView` (HKLM policy, `%ProgramData%\PilgrimCleaner\exclusions.txt`, update verification status, and interface language selector), and fixed Space Lens/Duplicates header spacing at `1240×820`.
+  - Added strictly read-only `pilgrim apps [--no-store] [--limit <N>] [--json]` (skips Store/AppX under `SYSTEM` and omits raw `uninstallString`) and `pilgrim policy [show] [--json]`.
+- **Authenticode Verifier, WCAG AA Accessibility, Live NL/EN & Opt-In Schema v2 (Ring 4A):**
+  - Added handle-based `WinVerifyTrust` Authenticode verifier (`Core/Interop/AuthenticodeVerifier.cs`) with synchronous `FileShare.Read` enforcement, `WTD_STATEACTION_CLOSE` + unmanaged string cleanup, Code Signing EKU + exact X.509 RDN `CN`/`O` pinning, online vs. cache-only revocation split, `EventLog` `1003` logging, and self-signature anti-downgrade (zero bypass flags).
+  - Added `-Stage PublishOnly|PackageOnly|VerifyInstaller`, `-RequireSigned` (verifies all 9 first-party executables and managed DLLs incl. `nl\PilgrimCleaner.resources.dll` + RFC-3161 timestamp + publisher DN), and `-SkipInstallerSigCheck` to `build-release.ps1`.
   - Upgraded GUI accessibility: WCAG AA text tokens (`BrushTextMuted` replacing 83 low-contrast labels), `PilgrimFocusVisualStyle` focus rings, `HighContrast` backdrop fallback, and `DonutGaugeAutomationPeer`.
-- **Live NL/EN GUI Localization (`Resources/Strings.{,nl.}resx`):**
-  - Added live `{loc:Loc}` switching between English and Nederlands (plus `Auto (System)`) stored separately in `UserPreferencesService` (`%LOCALAPPDATA%\PilgrimCleaner\preferences.json`, allowlist `auto|en|nl`), dynamic `HelpService` with canonical `CategoryId` and Chapter 14 (`Settings`), and `Dutch.isl` in Inno Setup. CLI, JSON, Event Log, README, and docs remain English-only (`InvariantCulture`).
-- **Opt-In `--schema-version 2` (`schemas/v2/envelope.schema.json`):**
-  - Default JSON output remains `schemaVersion: 1`. Pass `--schema-version 2` to preview the uniform typed v2 envelope planned as the default in `v2.0.0`.
+  - Added live `{loc:Loc}` EN/NL GUI localization (`Resources/Strings.{,nl.}resx` in WPF only, `<SatelliteResourceLanguages>en;nl</SatelliteResourceLanguages>`), reparse-safe >4 KB-capped `UserPreferencesService` (`auto|en|nl`, isolated from HKLM), dynamic `HelpService` with canonical `CategoryId` and Chapter 14 (`Settings`), and `Dutch.isl` in Inno Setup. CLI, JSON, Event Log, README, and docs remain English-only (`InvariantCulture`).
+  - Added opt-in `--schema-version 2` uniform typed envelope (`schemas/v2/envelope.schema.json`). Default JSON output remains `schemaVersion: 1` until `v2.0.0`.
 
 #### `schemaVersion: 1 → 2` Migration Table (Opt-In Preview; Default Flips in `v2.0.0`)
 
@@ -33,6 +42,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | Error responses | `{ schemaVersion, status, exitCode, error }` | Same full uniform envelope with `data: null` |
 | Command payload | Mixed with envelope fields | Nested cleanly under `data` (`modules` under `data.modules`) |
 | Truncation (`spacelens`/`apps`) | Implicit `Take(100)` on `spacelens` | Controlled via `--limit <N>` with `returnedCount` and `truncated` |
+
+### Fixed
+- Rejected UNC paths (`\\...`) from untrusted registry `InstallLocation`/`DisplayIcon` values in `AppManagerService` to prevent outbound SMB/NTLMv2 probes.
+- Fixed `DriverHealthService` audio device matching false positives and prevented `Microsoft.WindowsDesktop.App` leakage into the Server Core CLI bundle (`pilgrim.runtimeconfig.json` check).
+
+### Changed
+- Converted all screenshots in `docs/screenshots/` to WebP (`loading="lazy"`), expanded the product page tour to all 13 views, added a live GitHub Downloads badge in `README.md`, and synced `AGENTS.md` to the `Core/` architecture.
+- Bumped GitHub Actions dependencies to latest SHA-pinned releases (PR #8).
 
 ---
 
