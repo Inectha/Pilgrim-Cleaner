@@ -359,10 +359,13 @@ if ($audit.totalRecoverableBytes -gt 5GB) {
 
   <script>
     const shots = [
-      { label: "Dashboard", src: "screenshots/dashboard.webp", title: "Dashboard & Storage Health Audit", desc: "Real-time asynchronous storage audit with custom vector donut gauge and protected-file guardrail counters." },
+      { label: "Dashboard", src: "screenshots/dashboard.webp", title: "Dashboard & Storage Health Audit", desc: "Real-time asynchronous storage audit with custom vector donut gauge, Export Report, and protected-file guardrail counters." },
       { label: "Storage Audit", src: "screenshots/storage-modules.webp", title: "Storage Target Audit", desc: "Granular cleaning modules with live 24-hour safety buffer metrics before any deletion takes place." },
+      { label: "Space Lens", src: "screenshots/space-lens.webp", title: "Space Lens: Large & Ancient Files", desc: "Catalog large archives, disk images, installers, and videos with size, age, and type filters — recycle safely with undo." },
+      { label: "Duplicates", src: "screenshots/duplicates.webp", title: "Duplicate & Redundant File Finder", desc: "Two-tier cryptographic SHA-256 matching with NTFS hardlink deduplication, Original (Keep) protection, and Recycle Bin removal." },
       { label: "Apps Manager", src: "screenshots/app-manager.webp", title: "Applications & Software Manager", desc: "Win32 and Microsoft Store inventory with quiet uninstall support and AppData residue hunting." },
       { label: "Driver Health", src: "screenshots/driver-health.webp", title: "Hardware Driver Health & WHQL Auditor", desc: "Official Microsoft WHQL signature checks and Windows Update API (WUApiLib) queries only." },
+      { label: "Startup Boot", src: "screenshots/startup.webp", title: "Startup Boot Accelerator", desc: "Reversible enable/disable toggles using Windows StartupApproved bitmasks (64-bit, 32-bit WOW6432Node, and Startup folders)." },
       { label: "System Vitals", src: "screenshots/system-vitals.webp", title: "System Vitals & Telemetry", desc: "Accurate CPU, RAM, GPU, and disk partition metrics using native Win32 APIs — zero RAM flushing hacks." },
       { label: "Privacy Shield", src: "screenshots/privacy-shield.webp", title: "Privacy & Footprint Shield", desc: "Audit and selectively clear Recent Docs, Taskbar Jump Lists, Explorer Run MRU, and Clipboard buffer." },
       { label: "Action Terminal", src: "screenshots/action-terminal.webp", title: "Operational Action Terminal", desc: "Live transparent log showing every inspected module, protected file count, and elevation-skipped target." },
