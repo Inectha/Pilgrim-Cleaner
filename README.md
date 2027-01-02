@@ -204,6 +204,8 @@ winget install PilgrimSoftware.PilgrimCleaner
 
 For the **Setup Wizard** (`PilgrimCleanerSetup.exe`), **unattended Intune/RMM deployment**, **Portable ZIP**, and `SHA256SUMS.txt` verification, see [**INSTALL.md**](INSTALL.md) or visit the [**Product Page**](https://inectha.github.io/Pilgrim-Cleaner/#download).
 
+> **Code signing:** Free code signing for official releases is provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (see our [Code Signing Policy](SECURITY.md#code-signing-policy)).
+
 ---
 
 ## Building from Source
